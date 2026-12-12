@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="220dp"
+    android:viewportWidth="320"
+    android:viewportHeight="220">
+    <path android:fillColor="#ECE8E1" android:pathData="M0,0h320v220h-320z" />
+    <!-- Matte ceramic plate -->
+    <path android:fillColor="#D7D0C6" android:pathData="M160,115m-92,0a92,62 0,1 1,184 0a92,62 0,1 1,-184 0" />
+    <path android:fillColor="#FAF8F5" android:pathData="M160,112m-84,0a84,54 0,1 1,168 0a84,54 0,1 1,-168 0" />
+    <!-- Roasted herb salmon fillet -->
+    <path android:fillColor="#EA6A47" android:pathData="M96,94c24,-14 96,-14 124,0c10,5 12,26 4,34c-26,12 -102,12 -128,0c-9,-6 -9,-28 0,-34z" />
+    <path android:fillColor="#C2410C" android:pathData="M114,92l6,38l-6,0l-6,-38z" />
+    <path android:fillColor="#C2410C" android:pathData="M148,89l6,42l-6,0l-6,-42z" />
+    <path android:fillColor="#C2410C" android:pathData="M182,91l6,40l-6,0l-6,-40z" />
+    <!-- Herb butter & lemon slices -->
+    <path android:fillColor="#FACC15" android:pathData="M146,104m-11,0a11,8 0,1 1,22 0a11,8 0,1 1,-22 0" />
+    <path android:fillColor="#FDE047" android:pathData="M214,130m-14,0a14,10 0,1 1,28 0a14,10 0,1 1,-28 0" />
+    <!-- Asparagus / green herb sprigs -->
+    <path android:fillColor="#16A34A" android:pathData="M108,136c14,-8 32,-6 44,2c-14,6 -30,6 -44,-2z" />
+    <path android:fillColor="#15803D" android:pathData="M162,138c16,-10 38,-6 48,4c-16,6 -34,6 -48,-4z" />
+</vector>

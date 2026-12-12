@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="220dp"
+    android:viewportWidth="320"
+    android:viewportHeight="220">
+    <path android:fillColor="#F3E9E2" android:pathData="M0,0h320v220h-320z" />
+    <!-- Cream pasta bowl -->
+    <path android:fillColor="#D9CFC7" android:pathData="M62,112c0,44 44,76 98,76s98,-32 98,-76H62z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M160,112m-98,0a98,28 0,1 1,196 0a98,28 0,1 1,-196 0" />
+    <!-- Rich tomato cream sauce base -->
+    <path android:fillColor="#DC2626" android:pathData="M160,112m-78,0a78,20 0,1 1,156 0a78,20 0,1 1,-156 0" />
+    <!-- Rigatoni tubes -->
+    <path android:fillColor="#F59E0B" android:pathData="M106,96l24,-8l8,16l-24,8z" />
+    <path android:fillColor="#FBBF24" android:pathData="M136,88l26,4l-4,18l-26,-4z" />
+    <path android:fillColor="#F59E0B" android:pathData="M168,94l24,-8l6,16l-24,8z" />
+    <path android:fillColor="#FBBF24" android:pathData="M120,110l26,6l-6,16l-26,-6z" />
+    <path android:fillColor="#F59E0B" android:pathData="M154,112l26,-4l4,16l-26,4z" />
+    <path android:fillColor="#FBBF24" android:pathData="M184,106l22,8l-6,14l-22,-8z" />
+    <!-- Fresh basil leaves -->
+    <path android:fillColor="#16A34A" android:pathData="M148,96c-6,-12 8,-18 16,-8c4,6 -2,14 -16,8z" />
+    <path android:fillColor="#22C55E" android:pathData="M164,98c10,-10 22,-2 16,8c-5,6 -14,2 -16,-8z" />
+</vector>

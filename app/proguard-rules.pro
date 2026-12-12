@@ -1,0 +1,2 @@
+-keep class com.masakapa.app.data.model.** { *; }
+-keepclassmembers class com.masakapa.app.data.model.** { *; }

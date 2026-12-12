@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="220dp"
+    android:viewportWidth="320"
+    android:viewportHeight="220">
+    <path android:fillColor="#EDE7E0" android:pathData="M0,0h320v220h-320z" />
+    <!-- Dark stoneware bowl -->
+    <path android:fillColor="#292524" android:pathData="M62,114c0,44 44,74 98,74s98,-30 98,-74H62z" />
+    <path android:fillColor="#44403C" android:pathData="M160,114m-98,0a98,26 0,1 1,196 0a98,26 0,1 1,-196 0" />
+    <!-- Steamed rice base -->
+    <path android:fillColor="#FAF8F5" android:pathData="M160,114m-82,0a82,20 0,1 1,164 0a82,20 0,1 1,-164 0" />
+    <!-- Glazed teriyaki chicken bites -->
+    <path android:fillColor="#92400E" android:pathData="M104,96c10,-8 28,-6 32,6c3,9 -8,18 -20,16c-12,-2 -20,-14 -12,-22z" />
+    <path android:fillColor="#B45309" android:pathData="M144,92c12,-8 30,-4 32,8c2,10 -10,18 -22,16c-12,-2 -18,-16 -10,-24z" />
+    <path android:fillColor="#78350F" android:pathData="M180,98c12,-6 28,-2 28,10c0,9 -12,15 -22,13c-10,-2 -14,-16 -6,-23z" />
+    <!-- Red bell pepper & green herbs -->
+    <path android:fillColor="#DC2626" android:pathData="M118,116c10,-4 22,-2 24,5c-8,5 -18,4 -24,-5z" />
+    <path android:fillColor="#16A34A" android:pathData="M156,114c8,-9 20,-7 22,2c-8,6 -16,5 -22,-2z" />
+    <path android:fillColor="#FDE68A" android:pathData="M156,98m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+    <path android:fillColor="#FDE68A" android:pathData="M122,102m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+    <path android:fillColor="#FDE68A" android:pathData="M192,104m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+</vector>

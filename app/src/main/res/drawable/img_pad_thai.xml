@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="220dp"
+    android:viewportWidth="320"
+    android:viewportHeight="220">
+    <!-- Warm stone table backdrop -->
+    <path android:fillColor="#EFE8DF" android:pathData="M0,0h320v220h-320z" />
+    <path android:fillColor="#E2D7CA" android:pathData="M0,150h320v70h-320z" />
+    <!-- Blue ceramic bowl -->
+    <path android:fillColor="#1E3A5F" android:pathData="M58,118c0,42 45,74 102,74s102,-32 102,-74H58z" />
+    <path android:fillColor="#2B4C7E" android:pathData="M160,118m-102,0a102,26 0,1 1,204 0a102,26 0,1 1,-204 0" />
+    <path android:fillColor="#F9EFE3" android:pathData="M160,118m-92,0a92,20 0,1 1,184 0a92,20 0,1 1,-184 0" />
+    <!-- Rice noodles ribbons -->
+    <path android:fillColor="#F5D7A1" android:pathData="M88,114c22,-18 65,-22 105,-8c25,8 46,6 54,-3c-6,16 -24,25 -55,22c-38,-3 -74,4 -104,-11z" />
+    <path android:fillColor="#EAB86D" android:pathData="M96,120c28,-12 72,-10 112,2c18,6 32,2 40,-5c-8,15 -26,20 -52,15c-38,-8 -72,-2 -100,-12z" />
+    <!-- Grilled tiger prawns -->
+    <path android:fillColor="#EA580C" android:pathData="M116,96c14,-10 34,-6 38,8c3,10 -6,20 -18,18c-8,-1 -10,-9 -4,-14c5,-4 3,-9 -3,-8c-5,1 -9,4 -13,-4z" />
+    <path android:fillColor="#FB923C" android:pathData="M168,94c15,-9 34,-4 36,10c2,10 -7,18 -18,16c-8,-1 -10,-9 -4,-13c5,-4 3,-8 -3,-8c-5,0 -8,3 -11,-5z" />
+    <path android:fillColor="#DC2626" android:pathData="M142,108c10,-6 22,-3 24,6c1,7 -5,12 -12,11c-5,-1 -6,-6 -2,-9c3,-2 1,-5 -3,-5c-3,0 -5,2 -7,-3z" />
+    <!-- Fresh mint leaves & lime wedge -->
+    <path android:fillColor="#16A34A" android:pathData="M100,104c-8,-8 -18,-6 -20,2c8,6 16,6 20,-2z" />
+    <path android:fillColor="#22C55E" android:pathData="M214,104c8,-10 20,-8 22,2c-8,7 -16,6 -22,-2z" />
+    <path android:fillColor="#84CC16" android:pathData="M216,120l22,-8c4,8 1,18 -8,21c-7,2 -14,-4 -14,-13z" />
+    <!-- Chopsticks -->
+    <path android:fillColor="#5C3D2E" android:pathData="M195,52l96,-28l2,5l-96,29z" />
+    <path android:fillColor="#4A2F23" android:pathData="M199,64l96,-20l2,5l-96,21z" />
+</vector>

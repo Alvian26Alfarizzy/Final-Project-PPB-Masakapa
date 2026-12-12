@@ -63,7 +63,6 @@ class SavedViewModel(
         sessionManager.sessionFlow
     ) { allRecipes, pantryItems, params, session ->
         val (tab, query, filter) = params
-        val currentUserId = session?.userId ?: -1
 
         val matchedAll = allRecipes.map { entity ->
             val ingredients = RecipeJsonConverter.fromIngredientsJson(entity.ingredientsJson)
@@ -79,7 +78,7 @@ class SavedViewModel(
             )
         }
 
-        val mineAll = matchedAll.filter { it.recipe.authorId != 0 && it.recipe.authorId == currentUserId }
+        val mineAll = matchedAll.filter { it.recipe.isOwnedBy(session) }
         val savedAll = matchedAll.filter { it.recipe.isSaved }
 
         val q = query.trim().lowercase()

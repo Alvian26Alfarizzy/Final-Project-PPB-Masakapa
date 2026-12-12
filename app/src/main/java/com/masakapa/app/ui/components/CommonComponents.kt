@@ -45,10 +45,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -58,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.masakapa.app.R
+import com.masakapa.app.data.local.LocalMediaStorage
 import com.masakapa.app.ui.navigation.Screen
 import com.masakapa.app.ui.theme.MasakApaThemeTokens
 import kotlin.math.roundToInt
@@ -90,6 +94,17 @@ fun resolveCulinaryDrawable(keyOrUrl: String, isIngredient: Boolean = false): In
 }
 
 @Composable
+private fun rememberDataUriBitmap(uriOrKey: String): ImageBitmap? {
+    return remember(uriOrKey) {
+        if (uriOrKey.startsWith("data:image/", ignoreCase = true)) {
+            LocalMediaStorage.decodeBase64DataUri(uriOrKey)?.asImageBitmap()
+        } else {
+            null
+        }
+    }
+}
+
+@Composable
 fun CulinaryImage(
     imageKeyOrUrl: String,
     contentDescription: String?,
@@ -97,28 +112,40 @@ fun CulinaryImage(
     isIngredient: Boolean = false,
     contentScale: ContentScale = ContentScale.Crop
 ) {
+    val dataBitmap = rememberDataUriBitmap(imageKeyOrUrl)
     val fallbackRes = resolveCulinaryDrawable(imageKeyOrUrl, isIngredient)
     val isUriOrUrl = imageKeyOrUrl.startsWith("http://", ignoreCase = true) ||
         imageKeyOrUrl.startsWith("https://", ignoreCase = true) ||
         imageKeyOrUrl.startsWith("file://", ignoreCase = true) ||
         imageKeyOrUrl.startsWith("content://", ignoreCase = true)
 
-    if (isUriOrUrl) {
-        AsyncImage(
-            model = imageKeyOrUrl,
-            contentDescription = contentDescription,
-            modifier = modifier,
-            contentScale = contentScale,
-            placeholder = painterResource(id = fallbackRes),
-            error = painterResource(id = fallbackRes)
-        )
-    } else {
-        Image(
-            painter = painterResource(id = fallbackRes),
-            contentDescription = contentDescription,
-            modifier = modifier,
-            contentScale = contentScale
-        )
+    when {
+        dataBitmap != null -> {
+            Image(
+                bitmap = dataBitmap,
+                contentDescription = contentDescription,
+                modifier = modifier,
+                contentScale = contentScale
+            )
+        }
+        isUriOrUrl -> {
+            AsyncImage(
+                model = imageKeyOrUrl,
+                contentDescription = contentDescription,
+                modifier = modifier,
+                contentScale = contentScale,
+                placeholder = painterResource(id = fallbackRes),
+                error = painterResource(id = fallbackRes)
+            )
+        }
+        else -> {
+            Image(
+                painter = painterResource(id = fallbackRes),
+                contentDescription = contentDescription,
+                modifier = modifier,
+                contentScale = contentScale
+            )
+        }
     }
 }
 
@@ -166,27 +193,39 @@ fun UserAvatarBadge(
         .border(1.dp, ext.cardBorder, CircleShape)
         .let { if (onClick != null) it.clickable(onClick = onClick) else it }
 
+    val dataBitmap = rememberDataUriBitmap(avatarUri)
     Box(
         modifier = baseModifier,
         contentAlignment = Alignment.Center
     ) {
-        if (avatarUri.isNotBlank()) {
-            AsyncImage(
-                model = avatarUri,
-                contentDescription = userName,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else {
-            Text(
-                text = initial,
-                style = if (sizeDp <= 24) {
-                    MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
-                } else {
-                    MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                },
-                color = ext.onBlushContainer
-            )
+        when {
+            dataBitmap != null -> {
+                Image(
+                    bitmap = dataBitmap,
+                    contentDescription = userName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            avatarUri.isNotBlank() -> {
+                AsyncImage(
+                    model = avatarUri,
+                    contentDescription = userName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            else -> {
+                Text(
+                    text = initial,
+                    style = if (sizeDp <= 24) {
+                        MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                    } else {
+                        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    },
+                    color = ext.onBlushContainer
+                )
+            }
         }
     }
 }

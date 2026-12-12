@@ -2,10 +2,12 @@ package com.masakapa.app
 
 import com.masakapa.app.data.local.RecipeJsonConverter
 import com.masakapa.app.data.local.entity.PantryIngredientEntity
+import com.masakapa.app.data.local.entity.RecipeEntity
 import com.masakapa.app.data.model.CookingStep
 import com.masakapa.app.data.model.IngredientMatcher
 import com.masakapa.app.data.model.RecipeIngredient
 import com.masakapa.app.data.model.YouTubeUtils
+import com.masakapa.app.data.preferences.UserSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -76,5 +78,44 @@ class IngredientMatcherTest {
         assertTrue(YouTubeUtils.isValidYouTubeUrl("https://www.youtube.com/watch?v=b7YnoRFuZ9o"))
         assertFalse(YouTubeUtils.isValidYouTubeUrl("https://www.youtube.com"))
         assertFalse(YouTubeUtils.isValidYouTubeUrl("https://vimeo.com/123456"))
+    }
+
+    @Test
+    fun recipeOwnership_respectsFirebaseAuthorUidAcrossDevices() {
+        val userASession = UserSession(
+            userId = 1,
+            fullName = "Alvian",
+            email = "alvian@masakapa.id",
+            firebaseUid = "uid_user_a"
+        )
+        val userBSession = UserSession(
+            userId = 1, // Same local Room userId on a second phone, different Firebase UID
+            fullName = "Budi",
+            email = "budi@masakapa.id",
+            firebaseUid = "uid_user_b"
+        )
+
+        val userARecipe = RecipeEntity(
+            id = 10,
+            title = "Nasi Goreng Spesial",
+            description = "Pedas gurih",
+            category = "Makan Malam",
+            cookingTimeMinutes = 15,
+            servings = 2,
+            rating = 4.9f,
+            imageUrl = "local:pad_thai",
+            ingredientsJson = "[]",
+            stepsJson = "[]",
+            isUserCreated = true,
+            authorId = 1,
+            authorUid = "uid_user_a",
+            cloudId = "cloud_rec_10"
+        )
+        val seededRecipe = userARecipe.copy(authorId = 0, authorUid = "", isUserCreated = false)
+
+        assertTrue(userARecipe.isOwnedBy(userASession))
+        assertFalse(userARecipe.isOwnedBy(userBSession))
+        assertFalse(seededRecipe.isOwnedBy(userASession))
+        assertFalse(userARecipe.isOwnedBy(null))
     }
 }

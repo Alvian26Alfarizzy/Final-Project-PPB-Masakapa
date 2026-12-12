@@ -11,5 +11,6 @@ data class PantryIngredientEntity(
     val quantity: String,
     val category: String,
     val isOutOfStock: Boolean = false,
-    val iconType: String = "default"
+    val iconType: String = "default",
+    val cloudId: String = ""
 )

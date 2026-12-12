@@ -71,7 +71,7 @@ class RecipeDetailViewModel(
                 }
                 .sortedBy { it.isChecked } // Missing items appear first like detail_resep.html
 
-            val isOwner = session != null && recipe.authorId != 0 && recipe.authorId == session.userId
+            val isOwner = recipe.isOwnedBy(session)
             val pantryLower = pantryItems
                 .filter { !it.isOutOfStock }
                 .map { IngredientMatcher.normalize(it.name) }

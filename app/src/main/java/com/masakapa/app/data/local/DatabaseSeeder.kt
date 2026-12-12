@@ -13,8 +13,14 @@ import kotlinx.coroutines.sync.withLock
  * so the app immediately displays rich culinary content matching the Stitch design.
  */
 object DatabaseSeeder {
-    private const val CURRENT_SEED_VERSION = 3
+    private const val CURRENT_SEED_VERSION = 4
     private val seedMutex = Mutex()
+
+    val DEFAULT_SAVED_RECIPE_CLOUD_IDS: List<String> = listOf(
+        "seed_rigatoni_tomat",
+        "seed_salmon_rempah",
+        "seed_pad_thai_udang"
+    )
 
     suspend fun seedIfNeeded(database: MasakApaDatabase, sessionManager: SessionManager) {
         if (sessionManager.getSeedVersion() >= CURRENT_SEED_VERSION) return
@@ -30,61 +36,77 @@ object DatabaseSeeder {
             if (recipeDao.count() == 0) {
                 recipeDao.insertAll(defaultRecipes())
             } else {
-                recipeDao.updateSeededYoutubeUrl(
-                    title = "Pad Thai Udang",
-                    youtubeUrl = "https://www.youtube.com/watch?v=b7YnoRFuZ9o"
-                )
+                val seedByTitle = defaultRecipes().associateBy { it.title.lowercase() }
+                recipeDao.getAllSync().forEach { existing ->
+                    if (existing.authorId == 0 && existing.cloudId.isBlank()) {
+                        val matchedSeed = seedByTitle[existing.title.lowercase()]
+                        if (matchedSeed != null) {
+                            recipeDao.update(
+                                existing.copy(
+                                    cloudId = matchedSeed.cloudId,
+                                    youtubeUrl = existing.youtubeUrl.ifBlank { matchedSeed.youtubeUrl }
+                                )
+                            )
+                        }
+                    }
+                }
             }
             sessionManager.markSeedVersion(CURRENT_SEED_VERSION)
         }
     }
 
-    private fun defaultPantryIngredients(): List<PantryIngredientEntity> = listOf(
+    fun defaultPantryIngredients(): List<PantryIngredientEntity> = listOf(
         PantryIngredientEntity(
             name = "Udang Windu",
             quantity = "12 ons",
             category = "Protein",
             isOutOfStock = false,
-            iconType = "shrimp"
+            iconType = "shrimp",
+            cloudId = "seed_pantry_udang"
         ),
         PantryIngredientEntity(
             name = "Kwetiau Beras",
             quantity = "8 ons",
             category = "Bahan Pokok",
             isOutOfStock = false,
-            iconType = "noodles"
+            iconType = "noodles",
+            cloudId = "seed_pantry_kwetiau"
         ),
         PantryIngredientEntity(
             name = "Saus Tomat",
             quantity = "2 sdm",
             category = "Bumbu & Saus",
             isOutOfStock = false,
-            iconType = "tomato_sauce"
+            iconType = "tomato_sauce",
+            cloudId = "seed_pantry_saus_tomat"
         ),
         PantryIngredientEntity(
             name = "Paprika Merah",
             quantity = "2 bh",
             category = "Sayur & Rempah",
             isOutOfStock = false,
-            iconType = "paprika"
+            iconType = "paprika",
+            cloudId = "seed_pantry_paprika"
         ),
         PantryIngredientEntity(
             name = "Daun Mint",
             quantity = "1 gelas",
             category = "Sayur & Rempah",
             isOutOfStock = false,
-            iconType = "mint"
+            iconType = "mint",
+            cloudId = "seed_pantry_mint"
         ),
         PantryIngredientEntity(
             name = "Tepung Soba",
             quantity = "1,5 gelas",
             category = "Bahan Pokok",
             isOutOfStock = false,
-            iconType = "soba"
+            iconType = "soba",
+            cloudId = "seed_pantry_soba"
         )
     )
 
-    private fun defaultRecipes(): List<RecipeEntity> = listOf(
+    fun defaultRecipes(): List<RecipeEntity> = listOf(
         RecipeEntity(
             title = "Mangkuk Mint Segar",
             description = "Mangkuk nasi hangat dengan sayuran segar, daun mint, paprika renyah, dan taburan tepung soba sangrai.",
@@ -131,7 +153,8 @@ object DatabaseSeeder {
             authorId = 0,
             authorName = "Chef Bima",
             tagsJson = RecipeJsonConverter.toTagsJson(listOf("Vegetarian", "Sayuran", "Bebas Gluten", "Mudah")),
-            cookedCount = 53
+            cookedCount = 53,
+            cloudId = "seed_mint_bowl"
         ),
         RecipeEntity(
             title = "Kwetiau Wajan",
@@ -180,7 +203,8 @@ object DatabaseSeeder {
             authorId = 0,
             authorName = "Chef Rina",
             tagsJson = RecipeJsonConverter.toTagsJson(listOf("Daging", "Mudah")),
-            cookedCount = 112
+            cookedCount = 112,
+            cloudId = "seed_kwetiau_wajan"
         ),
         RecipeEntity(
             title = "Rigatoni Tomat",
@@ -229,7 +253,8 @@ object DatabaseSeeder {
             authorId = 0,
             authorName = "Chef Marco",
             tagsJson = RecipeJsonConverter.toTagsJson(listOf("Vegetarian", "Sayuran", "Sulit")),
-            cookedCount = 64
+            cookedCount = 64,
+            cloudId = "seed_rigatoni_tomat"
         ),
         RecipeEntity(
             title = "Salmon Rempah",
@@ -279,7 +304,8 @@ object DatabaseSeeder {
             authorId = 0,
             authorName = "Chef Nadia",
             tagsJson = RecipeJsonConverter.toTagsJson(listOf("Bebas Gluten", "Mudah")),
-            cookedCount = 96
+            cookedCount = 96,
+            cloudId = "seed_salmon_rempah"
         ),
         RecipeEntity(
             title = "Mangkuk Ayam Teriyaki",
@@ -329,7 +355,8 @@ object DatabaseSeeder {
             authorId = 0,
             authorName = "Chef Bima",
             tagsJson = RecipeJsonConverter.toTagsJson(listOf("Daging", "Sayuran", "Mudah")),
-            cookedCount = 84
+            cookedCount = 84,
+            cloudId = "seed_ayam_teriyaki"
         ),
         RecipeEntity(
             title = "Pad Thai Udang",
@@ -403,7 +430,8 @@ object DatabaseSeeder {
             authorName = "Chef Rina",
             tagsJson = RecipeJsonConverter.toTagsJson(listOf("Bebas Gluten", "Mudah")),
             cookedCount = 128,
-            youtubeUrl = "https://www.youtube.com/watch?v=b7YnoRFuZ9o"
+            youtubeUrl = "https://www.youtube.com/watch?v=b7YnoRFuZ9o",
+            cloudId = "seed_pad_thai_udang"
         )
     )
 }

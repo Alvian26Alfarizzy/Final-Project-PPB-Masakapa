@@ -38,9 +38,8 @@ class ProfileViewModel(
         recipeRepository.observeAllRecipes(),
         pantryRepository.observeAllPantry()
     ) { session, unitPref, allRecipes, pantryItems ->
-        val userId = session?.userId ?: -1
         val created = allRecipes
-            .filter { it.authorId != 0 && it.authorId == userId }
+            .filter { it.isOwnedBy(session) }
             .map { entity ->
                 val ingredients = RecipeJsonConverter.fromIngredientsJson(entity.ingredientsJson)
                 val steps = RecipeJsonConverter.fromStepsJson(entity.stepsJson)
@@ -72,7 +71,7 @@ class ProfileViewModel(
             authRepository.updateProfile(current.userId, fullName, bio, avatarUri)
             val cleanName = fullName.trim()
             if (cleanName.isNotEmpty()) {
-                recipeRepository.updateAuthorName(current.userId, cleanName)
+                recipeRepository.updateAuthorName(current.userId, current.firebaseUid, cleanName)
             }
         }
     }

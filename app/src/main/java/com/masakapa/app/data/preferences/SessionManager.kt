@@ -9,6 +9,7 @@ data class UserSession(
     val userId: Int,
     val fullName: String,
     val email: String,
+    val firebaseUid: String = "",
     val handle: String = "@koki.masakapa",
     val bio: String = "Suka bereksperimen dengan resep cepat dan bahan segar yang ada di kulkas.",
     val avatarUri: String = ""
@@ -43,13 +44,15 @@ class SessionManager(context: Context) {
         val userId = prefs.getInt(KEY_USER_ID, -1)
         val fullName = prefs.getString(KEY_FULL_NAME, null).orEmpty()
         val email = prefs.getString(KEY_EMAIL, null).orEmpty()
+        val firebaseUid = prefs.getString(KEY_FIREBASE_UID, null).orEmpty()
         val bio = prefs.getString(KEY_BIO, null) ?: DEFAULT_BIO
         val avatarUri = prefs.getString(KEY_AVATAR_URI, null).orEmpty()
-        return if (userId > 0 && email.isNotBlank()) {
+        return if (userId > 0 && email.isNotBlank() && firebaseUid.isNotBlank()) {
             UserSession(
                 userId = userId,
                 fullName = fullName,
                 email = email,
+                firebaseUid = firebaseUid,
                 handle = buildHandle(fullName),
                 bio = bio,
                 avatarUri = avatarUri
@@ -61,22 +64,35 @@ class SessionManager(context: Context) {
 
     fun isLoggedIn(): Boolean = _sessionFlow.value != null
 
-    fun saveSession(userId: Int, fullName: String, email: String) {
-        val existingBio = prefs.getString(KEY_BIO, null) ?: DEFAULT_BIO
-        val existingAvatar = prefs.getString(KEY_AVATAR_URI, null).orEmpty()
+    fun saveSession(
+        userId: Int,
+        fullName: String,
+        email: String,
+        firebaseUid: String = "",
+        bio: String? = null,
+        avatarUri: String? = null
+    ) {
+        val resolvedBio = bio?.ifBlank { DEFAULT_BIO }
+            ?: prefs.getString(KEY_BIO, null)
+            ?: DEFAULT_BIO
+        val resolvedAvatar = avatarUri ?: prefs.getString(KEY_AVATAR_URI, null).orEmpty()
         prefs.edit()
             .putBoolean(KEY_LOGGED_IN, true)
             .putInt(KEY_USER_ID, userId)
             .putString(KEY_FULL_NAME, fullName)
             .putString(KEY_EMAIL, email)
+            .putString(KEY_FIREBASE_UID, firebaseUid)
+            .putString(KEY_BIO, resolvedBio)
+            .putString(KEY_AVATAR_URI, resolvedAvatar)
             .apply()
         _sessionFlow.value = UserSession(
             userId = userId,
             fullName = fullName,
             email = email,
+            firebaseUid = firebaseUid,
             handle = buildHandle(fullName),
-            bio = existingBio,
-            avatarUri = existingAvatar
+            bio = resolvedBio,
+            avatarUri = resolvedAvatar
         )
     }
 
@@ -103,6 +119,9 @@ class SessionManager(context: Context) {
             .remove(KEY_USER_ID)
             .remove(KEY_FULL_NAME)
             .remove(KEY_EMAIL)
+            .remove(KEY_FIREBASE_UID)
+            .remove(KEY_BIO)
+            .remove(KEY_AVATAR_URI)
             .apply()
         _sessionFlow.value = null
     }
@@ -135,6 +154,7 @@ class SessionManager(context: Context) {
         private const val PREFS_NAME = "masak_apa_prefs"
         private const val KEY_LOGGED_IN = "is_logged_in"
         private const val KEY_USER_ID = "user_id"
+        private const val KEY_FIREBASE_UID = "firebase_uid"
         private const val KEY_FULL_NAME = "full_name"
         private const val KEY_EMAIL = "email"
         private const val KEY_BIO = "user_bio"

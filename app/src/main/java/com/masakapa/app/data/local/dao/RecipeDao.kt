@@ -25,6 +25,12 @@ interface RecipeDao {
     @Query("SELECT * FROM recipes WHERE id = :id LIMIT 1")
     suspend fun getById(id: Int): RecipeEntity?
 
+    @Query("SELECT * FROM recipes WHERE cloudId = :cloudId LIMIT 1")
+    suspend fun getByCloudId(cloudId: String): RecipeEntity?
+
+    @Query("SELECT * FROM recipes")
+    suspend fun getAllSync(): List<RecipeEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(recipe: RecipeEntity): Long
 
@@ -37,17 +43,32 @@ interface RecipeDao {
     @Query("UPDATE recipes SET isSaved = :isSaved WHERE id = :id")
     suspend fun updateSavedStatus(id: Int, isSaved: Boolean)
 
+    @Query("UPDATE recipes SET isSaved = 0")
+    suspend fun clearAllSavedFlags()
+
+    @Query("UPDATE recipes SET isSaved = 1 WHERE cloudId IN (:cloudIds)")
+    suspend fun markSavedByCloudIds(cloudIds: List<String>)
+
     @Query("UPDATE recipes SET cookedCount = cookedCount + 1 WHERE id = :id")
     suspend fun incrementCookedCount(id: Int)
 
     @Query("UPDATE recipes SET authorName = :authorName WHERE authorId = :authorId")
     suspend fun updateAuthorName(authorId: Int, authorName: String)
 
+    @Query("UPDATE recipes SET authorName = :authorName WHERE authorUid = :authorUid")
+    suspend fun updateAuthorNameByUid(authorUid: String, authorName: String)
+
     @Query("UPDATE recipes SET youtubeUrl = :youtubeUrl WHERE title = :title AND authorId = 0 AND youtubeUrl = ''")
     suspend fun updateSeededYoutubeUrl(title: String, youtubeUrl: String)
 
     @Query("DELETE FROM recipes WHERE id = :id")
     suspend fun deleteById(id: Int)
+
+    @Query("DELETE FROM recipes WHERE cloudId != '' AND cloudId NOT IN (:activeCloudIds)")
+    suspend fun deleteMissingCloudRecipes(activeCloudIds: List<String>)
+
+    @Query("DELETE FROM recipes WHERE cloudId != ''")
+    suspend fun deleteAllCloudRecipes()
 
     @Query("SELECT COUNT(*) FROM recipes")
     suspend fun count(): Int

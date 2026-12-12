@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1069655307495",
+    "project_id": "final-project-ppb-masakapa",
+    "storage_bucket": "final-project-ppb-masakapa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1069655307495:android:3835902db60f73a9211e42",
+        "android_client_info": {
+          "package_name": "com.masakapa.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB2zRjoHOlCq-AowxrvQG9kAHpDGoIKPks"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -88,10 +88,10 @@ class RecipeFormViewModel(
     private fun loadRecipe(id: Int) {
         viewModelScope.launch {
             val entity = recipeRepository.getRecipeById(id)
-            val currentUserId = sessionManager.sessionFlow.value?.userId ?: -1
+            val session = sessionManager.sessionFlow.value
 
             if (entity != null) {
-                val canEdit = entity.authorId != 0 && entity.authorId == currentUserId
+                val canEdit = entity.isOwnedBy(session)
                 if (!canEdit) {
                     _uiState.update {
                         it.copy(
@@ -305,7 +305,7 @@ class RecipeFormViewModel(
             _uiState.update { it.copy(isSaving = true) }
             val existing = existingRecipe
             val resultId = if (existing != null) {
-                if (existing.authorId != currentUserId || existing.authorId == 0) {
+                if (!existing.isOwnedBy(session)) {
                     _uiState.update {
                         it.copy(
                             isSaving = false,
@@ -343,6 +343,7 @@ class RecipeFormViewModel(
                     isSaved = true,
                     isUserCreated = true,
                     authorId = currentUserId,
+                    authorUid = session?.firebaseUid.orEmpty(),
                     authorName = currentAuthorName,
                     tagsJson = tagsJson,
                     cookedCount = 1,

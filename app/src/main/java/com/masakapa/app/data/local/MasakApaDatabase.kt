@@ -20,7 +20,7 @@ import com.masakapa.app.data.local.entity.UserEntity
         RecipeEntity::class,
         PantryIngredientEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -39,6 +39,14 @@ abstract class MasakApaDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE recipes ADD COLUMN cloudId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE recipes ADD COLUMN authorUid TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE pantry_ingredients ADD COLUMN cloudId TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): MasakApaDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -46,7 +54,7 @@ abstract class MasakApaDatabase : RoomDatabase() {
                     MasakApaDatabase::class.java,
                     "masak_apa.db"
                 )
-                    .addMigrations(MIGRATION_2_3)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }

@@ -9,16 +9,17 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Seeds initial recipes and pantry ingredients once on first launch so the app
- * immediately displays rich culinary content offline.
+ * Seeds initial recipes and pantry ingredients once on first launch (or schema v2 reset)
+ * so the app immediately displays rich culinary content matching the Stitch design.
  */
 object DatabaseSeeder {
+    private const val CURRENT_SEED_VERSION = 2
     private val seedMutex = Mutex()
 
     suspend fun seedIfNeeded(database: MasakApaDatabase, sessionManager: SessionManager) {
-        if (sessionManager.isSeeded()) return
+        if (sessionManager.getSeedVersion() >= CURRENT_SEED_VERSION) return
         seedMutex.withLock {
-            if (sessionManager.isSeeded()) return
+            if (sessionManager.getSeedVersion() >= CURRENT_SEED_VERSION) return
 
             val recipeDao = database.recipeDao()
             val pantryDao = database.pantryDao()
@@ -29,7 +30,7 @@ object DatabaseSeeder {
             if (recipeDao.count() == 0) {
                 recipeDao.insertAll(defaultRecipes())
             }
-            sessionManager.markSeeded()
+            sessionManager.markSeedVersion(CURRENT_SEED_VERSION)
         }
     }
 
@@ -80,57 +81,108 @@ object DatabaseSeeder {
 
     private fun defaultRecipes(): List<RecipeEntity> = listOf(
         RecipeEntity(
-            title = "Mangkuk Ayam Teriyaki",
-            description = "Nasi hangat dengan potongan ayam panggang karamel saus teriyaki, paprika renyah, dan daun mint segar.",
-            category = "Menu Harian",
-            cookingTimeMinutes = 20,
+            title = "Mangkuk Mint Segar",
+            description = "Mangkuk nasi hangat dengan sayuran segar, daun mint, paprika renyah, dan taburan tepung soba sangrai.",
+            category = "Cepat & Sehat",
+            cookingTimeMinutes = 18,
             servings = 2,
             rating = 4.6f,
             imageUrl = "local:ayam_teriyaki",
             ingredientsJson = RecipeJsonConverter.toIngredientsJson(
                 listOf(
+                    RecipeIngredient("Daun Mint", "1", "gelas", "Tersedia", "mint"),
                     RecipeIngredient("Paprika Merah", "2", "bh", "Iris tipis", "paprika"),
-                    RecipeIngredient("Daun Mint", "1", "gelas", "Segar untuk taburan", "mint"),
-                    RecipeIngredient("Saus Tomat", "2", "sdm", "Dasar glasir gurih", "tomato_sauce"),
                     RecipeIngredient("Tepung Soba", "0,5", "gelas", "Taburan renyah", "soba"),
-                    RecipeIngredient("Fillet Ayam", "300", "g", "Potong dadu", "default"),
-                    RecipeIngredient("Saus Teriyaki", "3", "sdm", "Marinasi & glasir", "tomato_sauce")
+                    RecipeIngredient("Saus Tomat", "2", "sdm", "Saus segar", "tomato_sauce")
                 )
             ),
             stepsJson = RecipeJsonConverter.toStepsJson(
                 listOf(
                     CookingStep(
                         stepNumber = 1,
-                        title = "Tumis Ayam hingga Karamel",
-                        instruction = "Panaskan wajan dengan api sedang-besar, tumis potongan fillet ayam bersama saus teriyaki dan saus tomat hingga kecokelatan dan mengilap.",
-                        durationSeconds = 300,
-                        stepIngredients = listOf("Fillet Ayam · 300 g", "Saus Teriyaki · 3 sdm", "Saus Tomat · 2 sdm")
+                        title = "Siapkan Sayuran & Daun Mint",
+                        instruction = "Cuci bersih daun mint dan iris tipis paprika merah untuk menjaga kesegaran dan kerenyahannya.",
+                        durationSeconds = 180,
+                        stepIngredients = listOf("Daun Mint · 1 gelas", "Paprika Merah · 2 bh")
                     ),
                     CookingStep(
                         stepNumber = 2,
-                        title = "Masukkan Paprika & Sangrai Soba",
-                        instruction = "Tambahkan irisan paprika merah, aduk cepat selama 2 menit agar tetap renyah, lalu taburkan sedikit tepung soba sangrai.",
+                        title = "Sangrai Tepung Soba",
+                        instruction = "Sangrai tepung soba dengan api kecil selama 2 menit hingga harum untuk taburan gurih.",
                         durationSeconds = 120,
-                        stepIngredients = listOf("Paprika Merah · 2 bh", "Tepung Soba · 0,5 gelas")
+                        stepIngredients = listOf("Tepung Soba · 0,5 gelas")
                     ),
                     CookingStep(
                         stepNumber = 3,
-                        title = "Tata di Mangkuk Hangat",
-                        instruction = "Sajikan ayam dan paprika di atas nasi hangat lalu lengkapi dengan daun mint segar.",
-                        durationSeconds = 60,
-                        stepIngredients = listOf("Daun Mint · 1 gelas")
+                        title = "Tata Mangkuk & Sajikan",
+                        instruction = "Tata sayuran di mangkuk hangat, beri saus tomat tipis dan taburan soba.",
+                        durationSeconds = 90,
+                        stepIngredients = listOf("Saus Tomat · 2 sdm")
                     )
                 )
             ),
             isSaved = false,
-            isUserCreated = false
+            isUserCreated = false,
+            authorId = 0,
+            authorName = "Chef Bima",
+            tagsJson = RecipeJsonConverter.toTagsJson(listOf("Vegetarian", "Sayuran", "Bebas Gluten", "Mudah")),
+            cookedCount = 53
+        ),
+        RecipeEntity(
+            title = "Kwetiau Wajan",
+            description = "Tumisan cepat kwetiau beras dengan udang windu, saus tomat gurih, dan paprika merah renyah.",
+            category = "Menu Harian",
+            cookingTimeMinutes = 15,
+            servings = 2,
+            rating = 4.7f,
+            imageUrl = "local:pad_thai",
+            ingredientsJson = RecipeJsonConverter.toIngredientsJson(
+                listOf(
+                    RecipeIngredient("Kwetiau Beras", "225", "g", "Tiriskan", "noodles"),
+                    RecipeIngredient("Udang Windu", "250", "g", "Kupas bersih", "shrimp"),
+                    RecipeIngredient("Saus Tomat", "2", "sdm", "Bumbu tumis", "tomato_sauce"),
+                    RecipeIngredient("Paprika Merah", "1", "bh", "Iris memanjang", "paprika"),
+                    RecipeIngredient("Bawang Putih", "3", "siung", "Cincang halus", "default")
+                )
+            ),
+            stepsJson = RecipeJsonConverter.toStepsJson(
+                listOf(
+                    CookingStep(
+                        stepNumber = 1,
+                        title = "Tumis Bawang & Udang",
+                        instruction = "Panaskan wajan dengan api besar, tumis bawang putih dan udang windu selama 3 menit.",
+                        durationSeconds = 180,
+                        stepIngredients = listOf("Udang Windu · 250 g", "Bawang Putih · 3 siung")
+                    ),
+                    CookingStep(
+                        stepNumber = 2,
+                        title = "Aduk Kwetiau & Saus",
+                        instruction = "Masukkan kwetiau beras, saus tomat, dan irisan paprika merah lalu aduk cepat hingga merata.",
+                        durationSeconds = 180,
+                        stepIngredients = listOf("Kwetiau Beras · 225 g", "Saus Tomat · 2 sdm", "Paprika Merah · 1 bh")
+                    ),
+                    CookingStep(
+                        stepNumber = 3,
+                        title = "Sajikan Panas",
+                        instruction = "Angkat kwetiau dari wajan dan sajikan selagi panas.",
+                        durationSeconds = 60,
+                        stepIngredients = listOf("Kwetiau Beras · 225 g")
+                    )
+                )
+            ),
+            isSaved = false,
+            isUserCreated = false,
+            authorId = 0,
+            authorName = "Chef Rina",
+            tagsJson = RecipeJsonConverter.toTagsJson(listOf("Daging", "Mudah")),
+            cookedCount = 112
         ),
         RecipeEntity(
             title = "Rigatoni Tomat",
             description = "Pasta rigatoni al dente berbalut saus tomat krim yang kaya rasa dengan paprika panggang dan rempah segar.",
             category = "Makan Malam",
             cookingTimeMinutes = 20,
-            servings = 2,
+            servings = 3,
             rating = 4.7f,
             imageUrl = "local:rigatoni",
             ingredientsJson = RecipeJsonConverter.toIngredientsJson(
@@ -168,12 +220,16 @@ object DatabaseSeeder {
                 )
             ),
             isSaved = true,
-            isUserCreated = false
+            isUserCreated = false,
+            authorId = 0,
+            authorName = "Chef Marco",
+            tagsJson = RecipeJsonConverter.toTagsJson(listOf("Vegetarian", "Sayuran", "Sulit")),
+            cookedCount = 64
         ),
         RecipeEntity(
             title = "Salmon Rempah",
             description = "Fillet salmon panggang berkulit renyah dengan baluran tepung soba ringan, paprika panggang, dan daun mint segar.",
-            category = "Menu Harian",
+            category = "Cepat & Sehat",
             cookingTimeMinutes = 25,
             servings = 2,
             rating = 4.9f,
@@ -214,7 +270,61 @@ object DatabaseSeeder {
                 )
             ),
             isSaved = true,
-            isUserCreated = false
+            isUserCreated = false,
+            authorId = 0,
+            authorName = "Chef Nadia",
+            tagsJson = RecipeJsonConverter.toTagsJson(listOf("Bebas Gluten", "Mudah")),
+            cookedCount = 96
+        ),
+        RecipeEntity(
+            title = "Mangkuk Ayam Teriyaki",
+            description = "Nasi hangat dengan potongan ayam panggang karamel saus teriyaki, paprika renyah, dan daun mint segar.",
+            category = "Menu Harian",
+            cookingTimeMinutes = 30,
+            servings = 2,
+            rating = 4.6f,
+            imageUrl = "local:ayam_teriyaki",
+            ingredientsJson = RecipeJsonConverter.toIngredientsJson(
+                listOf(
+                    RecipeIngredient("Paprika Merah", "2", "bh", "Iris tipis", "paprika"),
+                    RecipeIngredient("Daun Mint", "1", "gelas", "Segar untuk taburan", "mint"),
+                    RecipeIngredient("Saus Tomat", "2", "sdm", "Dasar glasir gurih", "tomato_sauce"),
+                    RecipeIngredient("Tepung Soba", "0,5", "gelas", "Taburan renyah", "soba"),
+                    RecipeIngredient("Fillet Ayam", "300", "g", "Potong dadu", "default"),
+                    RecipeIngredient("Saus Teriyaki", "3", "sdm", "Marinasi & glasir", "tomato_sauce")
+                )
+            ),
+            stepsJson = RecipeJsonConverter.toStepsJson(
+                listOf(
+                    CookingStep(
+                        stepNumber = 1,
+                        title = "Tumis Ayam hingga Karamel",
+                        instruction = "Panaskan wajan dengan api sedang-besar, tumis potongan fillet ayam bersama saus teriyaki dan saus tomat hingga kecokelatan dan mengilap.",
+                        durationSeconds = 300,
+                        stepIngredients = listOf("Fillet Ayam · 300 g", "Saus Teriyaki · 3 sdm", "Saus Tomat · 2 sdm")
+                    ),
+                    CookingStep(
+                        stepNumber = 2,
+                        title = "Masukkan Paprika & Sangrai Soba",
+                        instruction = "Tambahkan irisan paprika merah, aduk cepat selama 2 menit agar tetap renyah, lalu taburkan sedikit tepung soba sangrai.",
+                        durationSeconds = 120,
+                        stepIngredients = listOf("Paprika Merah · 2 bh", "Tepung Soba · 0,5 gelas")
+                    ),
+                    CookingStep(
+                        stepNumber = 3,
+                        title = "Tata di Mangkuk Hangat",
+                        instruction = "Sajikan ayam dan paprika di atas nasi hangat lalu lengkapi dengan daun mint segar.",
+                        durationSeconds = 60,
+                        stepIngredients = listOf("Daun Mint · 1 gelas")
+                    )
+                )
+            ),
+            isSaved = false,
+            isUserCreated = false,
+            authorId = 0,
+            authorName = "Chef Bima",
+            tagsJson = RecipeJsonConverter.toTagsJson(listOf("Daging", "Sayuran", "Mudah")),
+            cookedCount = 84
         ),
         RecipeEntity(
             title = "Pad Thai Udang",
@@ -248,9 +358,10 @@ object DatabaseSeeder {
                     CookingStep(
                         stepNumber = 2,
                         title = "Tumis Udang & Aduk Kwetiau",
-                        instruction = "Panaskan minyak di wajan besar dengan api besar. Tumis udang windu hingga merah muda, lalu masukkan kwetiau dan saus tomat sambil terus diaduk.",
-                        durationSeconds = 300,
-                        stepIngredients = listOf("Udang Windu · 340 g", "Kwetiau Beras · 225 g", "Saus Tomat · 2 sdm")
+                        instruction = "Panaskan minyak wijen di wajan besar dengan api besar. Tumis udang windu selama 90 detik per sisi hingga merah muda, lalu masukkan kwetiau dan saus tomat-asam jawa sambil terus diaduk hingga mengilap.",
+                        durationSeconds = 270,
+                        stepIngredients = listOf("Udang Windu · 340 g", "Kwetiau Beras · 225 g", "Saus Tomat · 2 sdm"),
+                        youtubeUrl = "https://www.youtube.com/watch?v=b7YnoRFuZ9o"
                     ),
                     CookingStep(
                         stepNumber = 3,
@@ -261,15 +372,33 @@ object DatabaseSeeder {
                     ),
                     CookingStep(
                         stepNumber = 4,
-                        title = "Tabur Soba, Mint & Jeruk Nipis",
-                        instruction = "Angkat dari kompor, beri taburan tepung soba sangrai, daun mint segar, dan perasan jeruk nipis sebelum disajikan hangat.",
+                        title = "Tambahkan Daun Mint & Jeruk Nipis",
+                        instruction = "Angkat segera dari kompor. Taburkan daun mint segar, daun bawang, dan perasan jeruk nipis sebelum disajikan.",
+                        durationSeconds = 60,
+                        stepIngredients = listOf("Daun Mint · 1 gelas", "Jeruk Nipis · 1 bh")
+                    ),
+                    CookingStep(
+                        stepNumber = 5,
+                        title = "Sangrai Remah Soba",
+                        instruction = "Sangrai tepung soba di wajan kering selama 90 detik hingga harum dan keemasan untuk taburan renyah.",
                         durationSeconds = 90,
-                        stepIngredients = listOf("Daun Mint · 1 gelas", "Tepung Soba · 0,5 gelas", "Jeruk Nipis · 1 bh")
+                        stepIngredients = listOf("Tepung Soba · 0,5 gelas")
+                    ),
+                    CookingStep(
+                        stepNumber = 6,
+                        title = "Sajikan Hangat",
+                        instruction = "Bagi ke dalam mangkuk keramik hangat, taburi remah soba sangrai dan irisan jeruk nipis, lalu sajikan segera.",
+                        durationSeconds = 60,
+                        stepIngredients = listOf("Daun Mint · 1 gelas", "Jeruk Nipis · 1 bh")
                     )
                 )
             ),
             isSaved = true,
-            isUserCreated = false
+            isUserCreated = false,
+            authorId = 0,
+            authorName = "Chef Rina",
+            tagsJson = RecipeJsonConverter.toTagsJson(listOf("Bebas Gluten", "Mudah")),
+            cookedCount = 128
         )
     )
 }

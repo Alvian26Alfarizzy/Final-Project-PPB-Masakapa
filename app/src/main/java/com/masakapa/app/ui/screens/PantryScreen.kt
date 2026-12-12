@@ -73,7 +73,6 @@ import com.masakapa.app.ui.components.MasakApaBottomBar
 import com.masakapa.app.ui.components.MasakApaFilterChip
 import com.masakapa.app.ui.components.MasakApaSearchBar
 import com.masakapa.app.ui.components.MasakApaTopBar
-import com.masakapa.app.ui.components.ProfileSettingsBottomSheet
 import com.masakapa.app.ui.navigation.Screen
 import com.masakapa.app.ui.theme.MasakApaThemeTokens
 import com.masakapa.app.ui.viewmodel.PantryViewModel
@@ -96,18 +95,12 @@ private val EDITABLE_CATEGORIES = listOf(
 @Composable
 fun PantryScreen(
     viewModel: PantryViewModel,
-    isDarkMode: Boolean,
-    totalRecipes: Int,
-    savedRecipes: Int,
-    onToggleDarkMode: (Boolean) -> Unit,
     onNavigateTab: (String) -> Unit,
-    onOpenAddRecipe: () -> Unit,
-    onLogout: () -> Unit
+    onOpenProfile: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val ext = MasakApaThemeTokens.colors
 
-    var showProfileSheet by remember { mutableStateOf(false) }
     var showFormSheet by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<PantryIngredientEntity?>(null) }
     var pendingDeleteItem by remember { mutableStateOf<PantryIngredientEntity?>(null) }
@@ -149,8 +142,9 @@ fun PantryScreen(
             item {
                 MasakApaTopBar(
                     userName = uiState.userSession?.fullName ?: "Koki",
+                    avatarUri = uiState.userSession?.avatarUri.orEmpty(),
                     pantryCount = uiState.inStockCount,
-                    onAvatarClick = { showProfileSheet = true },
+                    onAvatarClick = onOpenProfile,
                     onPantryClick = {}
                 )
             }
@@ -322,20 +316,6 @@ fun PantryScreen(
                 pendingDeleteItem = null
             },
             onDismiss = { pendingDeleteItem = null }
-        )
-    }
-
-    if (showProfileSheet) {
-        ProfileSettingsBottomSheet(
-            session = uiState.userSession,
-            isDarkMode = isDarkMode,
-            totalRecipes = totalRecipes,
-            savedRecipes = savedRecipes,
-            pantryCount = uiState.inStockCount,
-            onToggleDarkMode = onToggleDarkMode,
-            onAddRecipe = onOpenAddRecipe,
-            onLogout = onLogout,
-            onDismiss = { showProfileSheet = false }
         )
     }
 }

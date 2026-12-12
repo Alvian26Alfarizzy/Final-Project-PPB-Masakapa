@@ -18,7 +18,7 @@ import com.masakapa.app.data.local.entity.UserEntity
         RecipeEntity::class,
         PantryIngredientEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -37,7 +37,10 @@ abstract class MasakApaDatabase : RoomDatabase() {
                     context.applicationContext,
                     MasakApaDatabase::class.java,
                     "masak_apa.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

@@ -18,9 +18,14 @@ import kotlinx.coroutines.launch
 
 enum class HomeFilter(val label: String) {
     ALL("Semua Resep"),
-    FROM_PANTRY("Dari Bahan Kulkasku"),
+    FROM_PANTRY("Dari Bahan-bahanku"),
     UNDER_30("Di Bawah 30 mnt"),
-    DINNER("Makan Malam")
+    GLUTEN_FREE("Bebas Gluten"),
+    VEGETARIAN("Vegetarian"),
+    MEAT("Daging"),
+    VEGETABLES("Sayuran"),
+    EASY("Mudah"),
+    HARD("Sulit")
 }
 
 data class HomeUiState(
@@ -36,7 +41,7 @@ data class HomeUiState(
 
 class HomeViewModel(
     private val recipeRepository: RecipeRepository,
-    private val pantryRepository: PantryRepository,
+    pantryRepository: PantryRepository,
     sessionManager: SessionManager
 ) : ViewModel() {
 
@@ -53,11 +58,13 @@ class HomeViewModel(
         val matchedAll = recipes.map { entity ->
             val ingredients = RecipeJsonConverter.fromIngredientsJson(entity.ingredientsJson)
             val steps = RecipeJsonConverter.fromStepsJson(entity.stepsJson)
+            val tags = RecipeJsonConverter.fromTagsJson(entity.tagsJson)
             val matchInfo = IngredientMatcher.matchRecipe(ingredients, pantryItems)
             RecipeWithMatch(
                 recipe = entity,
                 ingredients = ingredients,
                 steps = steps,
+                tags = tags,
                 matchInfo = matchInfo
             )
         }
@@ -68,12 +75,19 @@ class HomeViewModel(
                 HomeFilter.ALL -> true
                 HomeFilter.FROM_PANTRY -> item.matchInfo.matchedCount > 0
                 HomeFilter.UNDER_30 -> item.recipe.cookingTimeMinutes <= 30
-                HomeFilter.DINNER -> item.recipe.category.equals("Makan Malam", ignoreCase = true)
+                HomeFilter.GLUTEN_FREE -> item.tags.any { it.equals("Bebas Gluten", ignoreCase = true) }
+                HomeFilter.VEGETARIAN -> item.tags.any { it.equals("Vegetarian", ignoreCase = true) }
+                HomeFilter.MEAT -> item.tags.any { it.equals("Daging", ignoreCase = true) }
+                HomeFilter.VEGETABLES -> item.tags.any { it.equals("Sayuran", ignoreCase = true) }
+                HomeFilter.EASY -> item.tags.any { it.equals("Mudah", ignoreCase = true) }
+                HomeFilter.HARD -> item.tags.any { it.equals("Sulit", ignoreCase = true) }
             }
             val matchesQuery = q.isEmpty() ||
                 item.recipe.title.lowercase().contains(q) ||
                 item.recipe.description.lowercase().contains(q) ||
+                item.recipe.authorName.lowercase().contains(q) ||
                 item.recipe.category.lowercase().contains(q) ||
+                item.tags.any { it.lowercase().contains(q) } ||
                 item.ingredients.any { it.name.lowercase().contains(q) }
 
             matchesFilter && matchesQuery
@@ -82,7 +96,7 @@ class HomeViewModel(
         val featured = filtered
             .sortedWith(
                 compareByDescending<RecipeWithMatch> { it.matchInfo.matchedCount }
-                    .thenByDescending { it.recipe.rating }
+                    .thenByDescending { it.recipe.cookedCount }
             )
             .take(3)
 
@@ -113,6 +127,12 @@ class HomeViewModel(
     fun toggleBookmark(recipeId: Int, currentlySaved: Boolean) {
         viewModelScope.launch {
             recipeRepository.toggleBookmark(recipeId, currentlySaved)
+        }
+    }
+
+    fun recordCookStart(recipeId: Int) {
+        viewModelScope.launch {
+            recipeRepository.incrementCookedCount(recipeId)
         }
     }
 }

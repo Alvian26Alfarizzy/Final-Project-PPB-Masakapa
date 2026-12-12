@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,10 +20,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.SoupKitchen
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -39,9 +41,11 @@ import androidx.compose.ui.unit.dp
 import com.masakapa.app.data.model.RecipeWithMatch
 import com.masakapa.app.ui.theme.MasakApaThemeTokens
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FeaturedRecipeCard(
     item: RecipeWithMatch,
+    currentUserId: Int,
     onCardClick: () -> Unit,
     onCookClick: () -> Unit,
     onBookmarkClick: () -> Unit,
@@ -50,10 +54,11 @@ fun FeaturedRecipeCard(
     val ext = MasakApaThemeTokens.colors
     val recipe = item.recipe
     val match = item.matchInfo
+    val isMine = currentUserId > 0 && recipe.authorId == currentUserId
 
     Surface(
         modifier = modifier
-            .width(280.dp)
+            .width(284.dp)
             .clickable(onClick = onCardClick),
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -76,7 +81,7 @@ fun FeaturedRecipeCard(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                // Top-left category pill
+                // Top-left category pill (or "Resepmu" + category)
                 Surface(
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -85,7 +90,7 @@ fun FeaturedRecipeCard(
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)
                 ) {
                     Text(
-                        text = recipe.category,
+                        text = if (isMine) "Resepmu • ${recipe.category}" else recipe.category,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -113,7 +118,7 @@ fun FeaturedRecipeCard(
 
             Column(
                 modifier = Modifier.padding(horizontal = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = recipe.title,
@@ -122,11 +127,42 @@ fun FeaturedRecipeCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+
+                // Author row
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    UserAvatarBadge(
+                        userName = recipe.authorName,
+                        sizeDp = 18
+                    )
+                    Text(
+                        text = recipe.authorName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
                 Text(
                     text = "${recipe.cookingTimeMinutes} mnt • ${match.matchedCount}/${match.totalCount} tersedia",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                if (item.tags.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(top = 2.dp)
+                    ) {
+                        item.tags.take(2).forEachIndexed { idx, tag ->
+                            RecipeTagChip(tag = tag, isPrimary = idx == 0)
+                        }
+                    }
+                }
             }
 
             Row(
@@ -136,7 +172,27 @@ fun FeaturedRecipeCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                StarRatingRow(rating = recipe.rating)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.SoupKitchen,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "Dimasak ${recipe.cookedCount} orang",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Button(
                     onClick = onCookClick,
@@ -164,6 +220,7 @@ fun FeaturedRecipeCard(
 @Composable
 fun CompactRecipeCard(
     item: RecipeWithMatch,
+    currentUserId: Int,
     onCardClick: () -> Unit,
     onBookmarkClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -171,6 +228,7 @@ fun CompactRecipeCard(
     val ext = MasakApaThemeTokens.colors
     val recipe = item.recipe
     val match = item.matchInfo
+    val isMine = currentUserId > 0 && recipe.authorId == currentUserId
 
     Surface(
         modifier = modifier.clickable(onClick = onCardClick),
@@ -194,6 +252,22 @@ fun CompactRecipeCard(
                     contentDescription = recipe.title,
                     modifier = Modifier.fillMaxSize()
                 )
+                if (isMine) {
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(6.dp),
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primary
+                    ) {
+                        Text(
+                            text = "Resepmu",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
                 IconButton(
                     onClick = onBookmarkClick,
                     modifier = Modifier
@@ -214,7 +288,7 @@ fun CompactRecipeCard(
 
             Column(
                 modifier = Modifier.padding(horizontal = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = recipe.title,
@@ -223,6 +297,21 @@ fun CompactRecipeCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    UserAvatarBadge(userName = recipe.authorName, sizeDp = 16)
+                    Text(
+                        text = recipe.authorName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
                 Text(
                     text = "${recipe.cookingTimeMinutes} mnt • ${match.matchedCount}/${match.totalCount} tersedia",
                     style = MaterialTheme.typography.bodySmall,
@@ -230,22 +319,66 @@ fun CompactRecipeCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+
+                if (item.tags.isNotEmpty()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(top = 1.dp)
+                    ) {
+                        item.tags.take(2).forEachIndexed { idx, tag ->
+                            RecipeTagChip(tag = tag, isPrimary = idx == 0)
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.SoupKitchen,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "${recipe.cookedCount} orang",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        text = "${match.totalCount} bahan",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SavedRecipeCard(
     item: RecipeWithMatch,
+    currentUserId: Int,
     onCardClick: () -> Unit,
     onCookClick: () -> Unit,
-    onUnsaveClick: () -> Unit,
+    onBookmarkClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val ext = MasakApaThemeTokens.colors
     val recipe = item.recipe
     val match = item.matchInfo
+    val isMine = currentUserId > 0 && recipe.authorId == currentUserId
 
     Surface(
         modifier = modifier
@@ -271,18 +404,37 @@ fun SavedRecipeCard(
                     contentDescription = recipe.title,
                     modifier = Modifier.fillMaxSize()
                 )
+                if (isMine) {
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(5.dp),
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primary
+                    ) {
+                        Text(
+                            text = "Resepmu",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                }
             }
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Top
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
                         Text(
                             text = recipe.title,
                             style = MaterialTheme.typography.titleMedium,
@@ -290,24 +442,49 @@ fun SavedRecipeCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            UserAvatarBadge(userName = recipe.authorName, sizeDp = 16)
+                            Text(
+                                text = recipe.authorName,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         Text(
                             text = "${recipe.cookingTimeMinutes} mnt • ${match.matchedCount}/${match.totalCount} tersedia",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        if (item.tags.isNotEmpty()) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                item.tags.take(2).forEachIndexed { idx, tag ->
+                                    RecipeTagChip(tag = tag, isPrimary = idx == 0)
+                                }
+                            }
+                        }
                     }
+
                     Spacer(modifier = Modifier.width(6.dp))
+
                     Box(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
                             .background(ext.blushContainer)
-                            .clickable(onClick = onUnsaveClick),
+                            .clickable(onClick = onBookmarkClick),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Bookmark,
-                            contentDescription = "Hapus dari tersimpan",
+                            imageVector = if (recipe.isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                            contentDescription = if (recipe.isSaved) "Hapus dari tersimpan" else "Simpan resep",
                             tint = ext.onBlushContainer,
                             modifier = Modifier.size(18.dp)
                         )
@@ -321,18 +498,21 @@ fun SavedRecipeCard(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.weight(1f)
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Star,
+                            imageVector = Icons.Outlined.SoupKitchen,
                             contentDescription = null,
-                            tint = ext.starAmber,
-                            modifier = Modifier.size(16.dp)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(15.dp)
                         )
                         Text(
-                            text = String.format("%.1f", recipe.rating),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            text = "Dimasak ${recipe.cookedCount} orang",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
@@ -357,5 +537,27 @@ fun SavedRecipeCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun RecipeTagChip(
+    tag: String,
+    isPrimary: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val ext = MasakApaThemeTokens.colors
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = if (isPrimary) ext.blushContainer else ext.inputFill,
+        contentColor = if (isPrimary) ext.onBlushContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    ) {
+        Text(
+            text = tag,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+        )
     }
 }

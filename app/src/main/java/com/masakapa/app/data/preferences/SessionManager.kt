@@ -8,11 +8,14 @@ import kotlinx.coroutines.flow.asStateFlow
 data class UserSession(
     val userId: Int,
     val fullName: String,
-    val email: String
+    val email: String,
+    val handle: String = "@koki.masakapa",
+    val bio: String = "Suka bereksperimen dengan resep cepat dan bahan segar yang ada di kulkas.",
+    val avatarUri: String = ""
 )
 
 /**
- * Persists authenticated user session, Dark Mode preference, and one-time seed state.
+ * Persists authenticated user session, profile details, Dark Mode, unit preference, and seed version.
  */
 class SessionManager(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -20,16 +23,37 @@ class SessionManager(context: Context) {
     private val _isDarkModeFlow = MutableStateFlow(prefs.getBoolean(KEY_DARK_MODE, false))
     val isDarkModeFlow: StateFlow<Boolean> = _isDarkModeFlow.asStateFlow()
 
+    private val _unitPreferenceFlow = MutableStateFlow(
+        prefs.getString(KEY_UNIT_PREF, "Metrik") ?: "Metrik"
+    )
+    val unitPreferenceFlow: StateFlow<String> = _unitPreferenceFlow.asStateFlow()
+
     private val _sessionFlow = MutableStateFlow(readSession())
     val sessionFlow: StateFlow<UserSession?> = _sessionFlow.asStateFlow()
+
+    private fun buildHandle(name: String): String {
+        val slug = name.trim().lowercase()
+            .replace(Regex("[^a-z0-9]+"), ".")
+            .trim('.')
+        return if (slug.isEmpty()) "@koki.masakapa" else "@$slug"
+    }
 
     private fun readSession(): UserSession? {
         if (!prefs.getBoolean(KEY_LOGGED_IN, false)) return null
         val userId = prefs.getInt(KEY_USER_ID, -1)
         val fullName = prefs.getString(KEY_FULL_NAME, null).orEmpty()
         val email = prefs.getString(KEY_EMAIL, null).orEmpty()
+        val bio = prefs.getString(KEY_BIO, null) ?: DEFAULT_BIO
+        val avatarUri = prefs.getString(KEY_AVATAR_URI, null).orEmpty()
         return if (userId > 0 && email.isNotBlank()) {
-            UserSession(userId = userId, fullName = fullName, email = email)
+            UserSession(
+                userId = userId,
+                fullName = fullName,
+                email = email,
+                handle = buildHandle(fullName),
+                bio = bio,
+                avatarUri = avatarUri
+            )
         } else {
             null
         }
@@ -38,13 +62,39 @@ class SessionManager(context: Context) {
     fun isLoggedIn(): Boolean = _sessionFlow.value != null
 
     fun saveSession(userId: Int, fullName: String, email: String) {
+        val existingBio = prefs.getString(KEY_BIO, null) ?: DEFAULT_BIO
+        val existingAvatar = prefs.getString(KEY_AVATAR_URI, null).orEmpty()
         prefs.edit()
             .putBoolean(KEY_LOGGED_IN, true)
             .putInt(KEY_USER_ID, userId)
             .putString(KEY_FULL_NAME, fullName)
             .putString(KEY_EMAIL, email)
             .apply()
-        _sessionFlow.value = UserSession(userId, fullName, email)
+        _sessionFlow.value = UserSession(
+            userId = userId,
+            fullName = fullName,
+            email = email,
+            handle = buildHandle(fullName),
+            bio = existingBio,
+            avatarUri = existingAvatar
+        )
+    }
+
+    fun updateProfile(fullName: String, bio: String, avatarUri: String) {
+        val current = _sessionFlow.value ?: return
+        val cleanName = fullName.trim().ifEmpty { current.fullName }
+        val cleanBio = bio.trim().ifEmpty { DEFAULT_BIO }
+        prefs.edit()
+            .putString(KEY_FULL_NAME, cleanName)
+            .putString(KEY_BIO, cleanBio)
+            .putString(KEY_AVATAR_URI, avatarUri)
+            .apply()
+        _sessionFlow.value = current.copy(
+            fullName = cleanName,
+            handle = buildHandle(cleanName),
+            bio = cleanBio,
+            avatarUri = avatarUri
+        )
     }
 
     fun clearSession() {
@@ -62,10 +112,23 @@ class SessionManager(context: Context) {
         _isDarkModeFlow.value = enabled
     }
 
-    fun isSeeded(): Boolean = prefs.getBoolean(KEY_SEEDED, false)
+    fun toggleUnitPreference() {
+        val next = if (_unitPreferenceFlow.value == "Metrik") "Umum" else "Metrik"
+        prefs.edit().putString(KEY_UNIT_PREF, next).apply()
+        _unitPreferenceFlow.value = next
+    }
 
-    fun markSeeded() {
-        prefs.edit().putBoolean(KEY_SEEDED, true).apply()
+    fun getSeedVersion(): Int {
+        val explicit = prefs.getInt(KEY_SEED_VERSION, 0)
+        if (explicit > 0) return explicit
+        return if (prefs.getBoolean(KEY_SEEDED, false)) 1 else 0
+    }
+
+    fun markSeedVersion(version: Int) {
+        prefs.edit()
+            .putBoolean(KEY_SEEDED, true)
+            .putInt(KEY_SEED_VERSION, version)
+            .apply()
     }
 
     companion object {
@@ -74,7 +137,13 @@ class SessionManager(context: Context) {
         private const val KEY_USER_ID = "user_id"
         private const val KEY_FULL_NAME = "full_name"
         private const val KEY_EMAIL = "email"
+        private const val KEY_BIO = "user_bio"
+        private const val KEY_AVATAR_URI = "user_avatar_uri"
         private const val KEY_DARK_MODE = "is_dark_mode"
+        private const val KEY_UNIT_PREF = "unit_preference"
         private const val KEY_SEEDED = "is_seeded"
+        private const val KEY_SEED_VERSION = "seed_version"
+        private const val DEFAULT_BIO =
+            "Suka bereksperimen dengan resep cepat dan bahan segar yang ada di kulkas."
     }
 }

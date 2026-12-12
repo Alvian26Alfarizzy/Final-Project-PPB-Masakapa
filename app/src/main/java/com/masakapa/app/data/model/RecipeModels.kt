@@ -12,7 +12,8 @@ data class RecipeIngredient(
     val quantity: String,
     val unit: String,
     val note: String = "",
-    val iconType: String = ""
+    val iconType: String = "",
+    val imageUri: String = ""
 ) {
     fun formattedAmount(): String {
         val qty = quantity.trim()
@@ -28,13 +29,17 @@ data class RecipeIngredient(
 
 /**
  * Represents a single step inside a recipe's cooking steps JSON list.
+ * Supports optional local photo/video attachment and YouTube reference URL.
  */
 data class CookingStep(
     val stepNumber: Int,
     val title: String,
     val instruction: String,
     val durationSeconds: Int,
-    val stepIngredients: List<String> = emptyList()
+    val stepIngredients: List<String> = emptyList(),
+    val mediaUri: String = "",
+    val mediaType: String = "", // "image", "video", or ""
+    val youtubeUrl: String = ""
 )
 
 /**
@@ -47,14 +52,50 @@ data class RecipeMatchInfo(
 )
 
 /**
- * Domain model combining a [RecipeEntity] with its parsed ingredients, steps, and live pantry match info.
+ * Domain model combining a [RecipeEntity] with its parsed ingredients, steps, tags, and live pantry match info.
  */
 data class RecipeWithMatch(
     val recipe: RecipeEntity,
     val ingredients: List<RecipeIngredient>,
     val steps: List<CookingStep>,
+    val tags: List<String>,
     val matchInfo: RecipeMatchInfo
 )
+
+/**
+ * Extracts YouTube video IDs and thumbnail URLs from common YouTube URL formats.
+ */
+object YouTubeUtils {
+    private val patterns = listOf(
+        Regex("(?:youtube\\.com/watch\\?(?:[^#\\s]*&)?v=|youtu\\.be/|youtube\\.com/(?:shorts|embed|live)/)([A-Za-z0-9_-]{11})")
+    )
+
+    fun extractVideoId(url: String): String? {
+        val trimmed = url.trim()
+        if (trimmed.isEmpty()) return null
+        for (pattern in patterns) {
+            val match = pattern.find(trimmed)
+            if (match != null && match.groupValues.size > 1) {
+                return match.groupValues[1]
+            }
+        }
+        return null
+    }
+
+    fun isValidYouTubeUrl(url: String): Boolean {
+        val trimmed = url.trim()
+        if (trimmed.isEmpty()) return true
+        return extractVideoId(trimmed) != null
+    }
+
+    fun thumbnailUrl(url: String): String? {
+        val id = extractVideoId(url) ?: return null
+        return "https://img.youtube.com/vi/$id/hqdefault.jpg"
+    }
+
+    fun embedUrl(videoId: String, origin: String): String =
+        "https://www.youtube.com/embed/$videoId?playsinline=1&rel=0&modestbranding=1&fs=0&origin=$origin"
+}
 
 /**
  * Matches recipe ingredients against active (in-stock) pantry ingredients.

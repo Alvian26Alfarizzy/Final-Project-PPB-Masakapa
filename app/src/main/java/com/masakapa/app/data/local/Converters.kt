@@ -7,12 +7,13 @@ import com.masakapa.app.data.model.CookingStep
 import com.masakapa.app.data.model.RecipeIngredient
 
 /**
- * JSON serialization helper and Room TypeConverters for recipe ingredients and steps.
+ * JSON serialization helper and Room TypeConverters for recipe ingredients, steps, and tags.
  */
 object RecipeJsonConverter {
     private val gson = Gson()
     private val ingredientListType = object : TypeToken<List<RecipeIngredient>>() {}.type
     private val stepListType = object : TypeToken<List<CookingStep>>() {}.type
+    private val stringListType = object : TypeToken<List<String>>() {}.type
 
     fun toIngredientsJson(ingredients: List<RecipeIngredient>): String {
         return gson.toJson(ingredients)
@@ -35,6 +36,17 @@ object RecipeJsonConverter {
             gson.fromJson<List<CookingStep>>(json, stepListType) ?: emptyList()
         }.getOrDefault(emptyList())
     }
+
+    fun toTagsJson(tags: List<String>): String {
+        return gson.toJson(tags)
+    }
+
+    fun fromTagsJson(json: String): List<String> {
+        if (json.isBlank()) return emptyList()
+        return runCatching {
+            gson.fromJson<List<String>>(json, stringListType) ?: emptyList()
+        }.getOrDefault(emptyList())
+    }
 }
 
 class Converters {
@@ -53,4 +65,12 @@ class Converters {
     @TypeConverter
     fun toStepList(value: String): List<CookingStep> =
         RecipeJsonConverter.fromStepsJson(value)
+
+    @TypeConverter
+    fun fromStringList(value: List<String>): String =
+        RecipeJsonConverter.toTagsJson(value)
+
+    @TypeConverter
+    fun toStringList(value: String): List<String> =
+        RecipeJsonConverter.fromTagsJson(value)
 }

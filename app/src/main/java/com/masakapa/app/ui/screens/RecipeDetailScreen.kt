@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,18 +26,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.ShoppingBasket
+import androidx.compose.material.icons.outlined.SoupKitchen
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,7 +45,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -59,14 +60,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.masakapa.app.ui.components.CulinaryImage
 import com.masakapa.app.ui.components.DeleteConfirmationDialog
+import com.masakapa.app.ui.components.RecipeTagChip
+import com.masakapa.app.ui.components.UserAvatarBadge
 import com.masakapa.app.ui.theme.MasakApaThemeTokens
 import com.masakapa.app.ui.viewmodel.ChecklistIngredient
 import com.masakapa.app.ui.viewmodel.RecipeDetailViewModel
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RecipeDetailScreen(
     viewModel: RecipeDetailViewModel,
@@ -115,6 +123,7 @@ fun RecipeDetailScreen(
                                 }
                                 val shareBody = buildString {
                                     appendLine("Resep ${recipe.title} - MasakApa")
+                                    appendLine("Dibuat oleh ${recipe.authorName}")
                                     appendLine("${recipe.cookingTimeMinutes} mnt • ${recipe.servings} Porsi")
                                     appendLine()
                                     appendLine(recipe.description)
@@ -139,42 +148,45 @@ fun RecipeDetailScreen(
                         onClick = { viewModel.toggleBookmark() }
                     )
 
-                    Box {
-                        CircleHeaderIconButton(
-                            icon = Icons.Outlined.MoreVert,
-                            contentDescription = "Opsi resep",
-                            onClick = { menuExpanded = true }
-                        )
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Edit Resep") },
-                                leadingIcon = {
-                                    Icon(Icons.Outlined.Edit, contentDescription = null)
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    if (recipe != null) onEditRecipe(recipe.id)
-                                }
+                    // Ownership Rule: Only the creator of this recipe may edit or delete it
+                    if (uiState.isOwner && recipe != null) {
+                        Box {
+                            CircleHeaderIconButton(
+                                icon = Icons.Outlined.MoreVert,
+                                contentDescription = "Opsi resep",
+                                onClick = { menuExpanded = true }
                             )
-                            DropdownMenuItem(
-                                text = {
-                                    Text("Hapus Resep", color = MaterialTheme.colorScheme.error)
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Outlined.Delete,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    showDeleteConfirm = true
-                                }
-                            )
+                            DropdownMenu(
+                                expanded = menuExpanded,
+                                onDismissRequest = { menuExpanded = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Edit Resep") },
+                                    leadingIcon = {
+                                        Icon(Icons.Outlined.Edit, contentDescription = null)
+                                    },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onEditRecipe(recipe.id)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text("Hapus Resep", color = MaterialTheme.colorScheme.error)
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Outlined.Delete,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
+                                    },
+                                    onClick = {
+                                        menuExpanded = false
+                                        showDeleteConfirm = true
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -187,7 +199,10 @@ fun RecipeDetailScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Button(
-                        onClick = { onStartCooking(recipe.id) },
+                        onClick = {
+                            viewModel.recordCookStart()
+                            onStartCooking(recipe.id)
+                        },
                         shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
@@ -275,16 +290,16 @@ fun RecipeDetailScreen(
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Star,
+                                    imageVector = Icons.Outlined.SoupKitchen,
                                     contentDescription = null,
-                                    tint = ext.starAmber,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = String.format("%.1f", recipe.rating),
+                                    text = "Dimasak ${recipe.cookedCount} orang",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -293,7 +308,7 @@ fun RecipeDetailScreen(
                     }
                 }
 
-                // Title, Description & Metadata
+                // Title, Author, Description, Metadata & Tags
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
@@ -301,11 +316,36 @@ fun RecipeDetailScreen(
                             style = MaterialTheme.typography.displaySmall,
                             color = MaterialTheme.colorScheme.onBackground
                         )
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            UserAvatarBadge(userName = recipe.authorName, sizeDp = 24)
+                            val authorAnnotated = buildAnnotatedString {
+                                append("Dibuat oleh ")
+                                withStyle(
+                                    SpanStyle(
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+                                ) {
+                                    append(recipe.authorName)
+                                }
+                            }
+                            Text(
+                                text = authorAnnotated,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
                         Text(
                             text = recipe.description,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+
                         Spacer(modifier = Modifier.height(2.dp))
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(18.dp),
@@ -313,7 +353,19 @@ fun RecipeDetailScreen(
                         ) {
                             MetaIconLabel(Icons.Outlined.Schedule, "${recipe.cookingTimeMinutes} mnt")
                             MetaIconLabel(Icons.Outlined.Group, "${recipe.servings} Porsi")
-                            MetaIconLabel(Icons.Outlined.ShoppingBasket, "${uiState.totalIngredients} Bahan")
+                            MetaIconLabel(Icons.Outlined.ShoppingBasket, "${uiState.totalIngredients} bahan")
+                        }
+
+                        if (uiState.tags.isNotEmpty()) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(top = 4.dp)
+                            ) {
+                                uiState.tags.forEachIndexed { idx, tag ->
+                                    RecipeTagChip(tag = tag, isPrimary = idx == 0)
+                                }
+                            }
                         }
                     }
                 }
@@ -337,7 +389,7 @@ fun RecipeDetailScreen(
                                 contentColor = ext.onBlushContainer
                             ) {
                                 Text(
-                                    text = "${uiState.readyCount}/${uiState.totalIngredients} Siap",
+                                    text = "${uiState.readyCount} / ${uiState.totalIngredients} siap",
                                     style = MaterialTheme.typography.labelMedium,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                                 )
@@ -433,7 +485,7 @@ private fun ChecklistRow(
         }
 
         CulinaryImage(
-            imageKeyOrUrl = ing.iconType.ifEmpty { ing.name },
+            imageKeyOrUrl = ing.imageUri.ifBlank { ing.iconType.ifEmpty { ing.name } },
             contentDescription = ing.name,
             isIngredient = true,
             modifier = Modifier

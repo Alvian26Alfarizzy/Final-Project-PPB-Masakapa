@@ -5,7 +5,10 @@ import com.masakapa.app.data.local.entity.PantryIngredientEntity
 import com.masakapa.app.data.model.CookingStep
 import com.masakapa.app.data.model.IngredientMatcher
 import com.masakapa.app.data.model.RecipeIngredient
+import com.masakapa.app.data.model.YouTubeUtils
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -34,18 +37,45 @@ class IngredientMatcherTest {
     }
 
     @Test
-    fun jsonConverter_roundTripsIngredientsAndSteps() {
+    fun jsonConverter_roundTripsIngredientsStepsMediaAndTags() {
         val ingredients = listOf(
-            RecipeIngredient("Tepung Soba", "1,5", "gelas", "Taburan", "soba")
+            RecipeIngredient("Tepung Soba", "1,5", "gelas", "Taburan", "soba", "file:///tmp/soba.jpg")
         )
         val steps = listOf(
-            CookingStep(1, "Sangrai", "Sangrai tepung soba hingga harum.", 90, listOf("Tepung Soba"))
+            CookingStep(
+                stepNumber = 1,
+                title = "Sangrai",
+                instruction = "Sangrai tepung soba hingga harum.",
+                durationSeconds = 90,
+                stepIngredients = listOf("Tepung Soba"),
+                mediaUri = "file:///tmp/step1.mp4",
+                mediaType = "video",
+                youtubeUrl = "https://youtu.be/b7YnoRFuZ9o"
+            )
         )
+        val tags = listOf("Bebas Gluten", "Mudah")
 
         val ingJson = RecipeJsonConverter.toIngredientsJson(ingredients)
         val stepJson = RecipeJsonConverter.toStepsJson(steps)
+        val tagsJson = RecipeJsonConverter.toTagsJson(tags)
 
         assertEquals(ingredients, RecipeJsonConverter.fromIngredientsJson(ingJson))
         assertEquals(steps, RecipeJsonConverter.fromStepsJson(stepJson))
+        assertEquals(tags, RecipeJsonConverter.fromTagsJson(tagsJson))
+    }
+
+    @Test
+    fun youTubeUtils_extractsIdAndValidatesUrls() {
+        assertEquals("b7YnoRFuZ9o", YouTubeUtils.extractVideoId("https://www.youtube.com/watch?v=b7YnoRFuZ9o"))
+        assertEquals("b7YnoRFuZ9o", YouTubeUtils.extractVideoId("https://www.youtube.com/watch?si=xyz&v=b7YnoRFuZ9o&t=15s"))
+        assertEquals("b7YnoRFuZ9o", YouTubeUtils.extractVideoId("https://youtu.be/b7YnoRFuZ9o?si=abc"))
+        assertEquals("b7YnoRFuZ9o", YouTubeUtils.extractVideoId("https://youtube.com/shorts/b7YnoRFuZ9o"))
+        assertEquals("b7YnoRFuZ9o", YouTubeUtils.extractVideoId("https://www.youtube.com/embed/b7YnoRFuZ9o"))
+        assertNull(YouTubeUtils.extractVideoId("https://example.com/video.mp4"))
+
+        assertTrue(YouTubeUtils.isValidYouTubeUrl(""))
+        assertTrue(YouTubeUtils.isValidYouTubeUrl("https://www.youtube.com/watch?v=b7YnoRFuZ9o"))
+        assertFalse(YouTubeUtils.isValidYouTubeUrl("https://www.youtube.com"))
+        assertFalse(YouTubeUtils.isValidYouTubeUrl("https://vimeo.com/123456"))
     }
 }

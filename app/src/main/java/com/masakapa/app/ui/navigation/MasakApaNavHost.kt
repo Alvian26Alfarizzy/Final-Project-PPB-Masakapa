@@ -1,8 +1,6 @@
 package com.masakapa.app.ui.navigation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -14,6 +12,7 @@ import com.masakapa.app.ui.screens.CookingGuideScreen
 import com.masakapa.app.ui.screens.HomeScreen
 import com.masakapa.app.ui.screens.LoginScreen
 import com.masakapa.app.ui.screens.PantryScreen
+import com.masakapa.app.ui.screens.ProfileScreen
 import com.masakapa.app.ui.screens.RecipeDetailScreen
 import com.masakapa.app.ui.screens.RecipeFormScreen
 import com.masakapa.app.ui.screens.RegisterScreen
@@ -22,6 +21,7 @@ import com.masakapa.app.ui.viewmodel.AuthViewModel
 import com.masakapa.app.ui.viewmodel.HomeViewModel
 import com.masakapa.app.ui.viewmodel.MasakApaViewModelFactory
 import com.masakapa.app.ui.viewmodel.PantryViewModel
+import com.masakapa.app.ui.viewmodel.ProfileViewModel
 import com.masakapa.app.ui.viewmodel.RecipeDetailViewModel
 import com.masakapa.app.ui.viewmodel.RecipeFormViewModel
 import com.masakapa.app.ui.viewmodel.SavedViewModel
@@ -43,14 +43,19 @@ fun MasakApaNavHost(
     val homeViewModel: HomeViewModel = viewModel(factory = MasakApaViewModelFactory(app))
     val pantryViewModel: PantryViewModel = viewModel(factory = MasakApaViewModelFactory(app))
     val savedViewModel: SavedViewModel = viewModel(factory = MasakApaViewModelFactory(app))
-
-    val homeStats by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val profileViewModel: ProfileViewModel = viewModel(factory = MasakApaViewModelFactory(app))
 
     val navigateBottomTab: (String) -> Unit = { targetRoute ->
         navController.navigate(targetRoute) {
             popUpTo(Screen.Home.route) { saveState = true }
             launchSingleTop = true
             restoreState = true
+        }
+    }
+
+    val openProfile: () -> Unit = {
+        navController.navigate(Screen.Profile.route) {
+            launchSingleTop = true
         }
     }
 
@@ -101,9 +106,8 @@ fun MasakApaNavHost(
         composable(Screen.Home.route) {
             HomeScreen(
                 viewModel = homeViewModel,
-                isDarkMode = isDarkMode,
-                onToggleDarkMode = onToggleDarkMode,
                 onNavigateTab = navigateBottomTab,
+                onOpenProfile = openProfile,
                 onOpenRecipeDetail = { recipeId ->
                     navController.navigate(Screen.RecipeDetail.createRoute(recipeId))
                 },
@@ -112,38 +116,44 @@ fun MasakApaNavHost(
                 },
                 onOpenAddRecipe = {
                     navController.navigate(Screen.RecipeForm.createRoute())
-                },
-                onLogout = handleLogout
+                }
             )
         }
 
         composable(Screen.Pantry.route) {
             PantryScreen(
                 viewModel = pantryViewModel,
-                isDarkMode = isDarkMode,
-                totalRecipes = homeStats.allRecipeCount,
-                savedRecipes = homeStats.savedRecipeCount,
-                onToggleDarkMode = onToggleDarkMode,
                 onNavigateTab = navigateBottomTab,
-                onOpenAddRecipe = {
-                    navController.navigate(Screen.RecipeForm.createRoute())
-                },
-                onLogout = handleLogout
+                onOpenProfile = openProfile
             )
         }
 
         composable(Screen.Saved.route) {
             SavedRecipesScreen(
                 viewModel = savedViewModel,
-                isDarkMode = isDarkMode,
-                totalRecipes = homeStats.allRecipeCount,
-                onToggleDarkMode = onToggleDarkMode,
                 onNavigateTab = navigateBottomTab,
+                onOpenProfile = openProfile,
                 onOpenRecipeDetail = { recipeId ->
                     navController.navigate(Screen.RecipeDetail.createRoute(recipeId))
                 },
                 onOpenCookingGuide = { recipeId ->
                     navController.navigate(Screen.CookingGuide.createRoute(recipeId))
+                },
+                onOpenAddRecipe = {
+                    navController.navigate(Screen.RecipeForm.createRoute())
+                }
+            )
+        }
+
+        composable(Screen.Profile.route) {
+            ProfileScreen(
+                viewModel = profileViewModel,
+                isDarkMode = isDarkMode,
+                onToggleDarkMode = onToggleDarkMode,
+                onBack = { navController.popBackStack() },
+                onNavigateTab = navigateBottomTab,
+                onOpenRecipeDetail = { recipeId ->
+                    navController.navigate(Screen.RecipeDetail.createRoute(recipeId))
                 },
                 onOpenAddRecipe = {
                     navController.navigate(Screen.RecipeForm.createRoute())

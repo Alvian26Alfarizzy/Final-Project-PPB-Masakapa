@@ -12,46 +12,38 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Kitchen
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Kitchen
-import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,7 +58,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.masakapa.app.R
-import com.masakapa.app.data.preferences.UserSession
 import com.masakapa.app.ui.navigation.Screen
 import com.masakapa.app.ui.theme.MasakApaThemeTokens
 import kotlin.math.roundToInt
@@ -79,10 +70,11 @@ import kotlin.math.roundToInt
 fun resolveCulinaryDrawable(keyOrUrl: String, isIngredient: Boolean = false): Int {
     val normalized = keyOrUrl.trim().lowercase()
     return when {
-        normalized == "local:pad_thai" || normalized.contains("pad thai") -> R.drawable.img_pad_thai
+        normalized == "local:pad_thai" || normalized.contains("pad thai") || normalized.contains("kwetiau wajan") ->
+            R.drawable.img_pad_thai
         normalized == "local:salmon" || normalized.contains("salmon") -> R.drawable.img_salmon
         normalized == "local:rigatoni" || normalized.contains("rigatoni") -> R.drawable.img_rigatoni
-        normalized == "local:ayam_teriyaki" || normalized.contains("teriyaki") || normalized.contains("ayam") ->
+        normalized == "local:ayam_teriyaki" || normalized.contains("teriyaki") || normalized.contains("ayam") || normalized.contains("mint segar") ->
             R.drawable.img_ayam_teriyaki
         normalized == "soba" || normalized.contains("soba") -> R.drawable.ing_soba
         normalized == "mint" || normalized.contains("mint") -> R.drawable.ing_mint
@@ -106,9 +98,12 @@ fun CulinaryImage(
     contentScale: ContentScale = ContentScale.Crop
 ) {
     val fallbackRes = resolveCulinaryDrawable(imageKeyOrUrl, isIngredient)
-    if (imageKeyOrUrl.startsWith("http://", ignoreCase = true) ||
-        imageKeyOrUrl.startsWith("https://", ignoreCase = true)
-    ) {
+    val isUriOrUrl = imageKeyOrUrl.startsWith("http://", ignoreCase = true) ||
+        imageKeyOrUrl.startsWith("https://", ignoreCase = true) ||
+        imageKeyOrUrl.startsWith("file://", ignoreCase = true) ||
+        imageKeyOrUrl.startsWith("content://", ignoreCase = true)
+
+    if (isUriOrUrl) {
         AsyncImage(
             model = imageKeyOrUrl,
             contentDescription = contentDescription,
@@ -155,15 +150,57 @@ fun BrandPill(modifier: Modifier = Modifier) {
 }
 
 @Composable
+fun UserAvatarBadge(
+    userName: String,
+    avatarUri: String = "",
+    sizeDp: Int = 44,
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val ext = MasakApaThemeTokens.colors
+    val initial = userName.trim().firstOrNull()?.uppercase() ?: "K"
+    val baseModifier = modifier
+        .size(sizeDp.dp)
+        .clip(CircleShape)
+        .background(ext.blushContainer)
+        .border(1.dp, ext.cardBorder, CircleShape)
+        .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+
+    Box(
+        modifier = baseModifier,
+        contentAlignment = Alignment.Center
+    ) {
+        if (avatarUri.isNotBlank()) {
+            AsyncImage(
+                model = avatarUri,
+                contentDescription = userName,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Text(
+                text = initial,
+                style = if (sizeDp <= 24) {
+                    MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                } else {
+                    MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                },
+                color = ext.onBlushContainer
+            )
+        }
+    }
+}
+
+@Composable
 fun MasakApaTopBar(
     userName: String,
+    avatarUri: String = "",
     pantryCount: Int,
     onAvatarClick: () -> Unit,
     onPantryClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val ext = MasakApaThemeTokens.colors
-    val initial = userName.trim().firstOrNull()?.uppercase() ?: "M"
 
     Row(
         modifier = modifier
@@ -172,21 +209,12 @@ fun MasakApaTopBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(ext.blushContainer)
-                .border(1.dp, ext.cardBorder, CircleShape)
-                .clickable(onClick = onAvatarClick),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = initial,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = ext.onBlushContainer
-            )
-        }
+        UserAvatarBadge(
+            userName = userName,
+            avatarUri = avatarUri,
+            sizeDp = 44,
+            onClick = onAvatarClick
+        )
 
         Surface(
             onClick = onPantryClick,
@@ -205,7 +233,7 @@ fun MasakApaTopBar(
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    text = "$pantryCount Bahan",
+                    text = "$pantryCount bahan",
                     style = MaterialTheme.typography.labelLarge
                 )
             }
@@ -341,7 +369,11 @@ fun MasakApaBottomBar(
             val items = listOf(
                 Triple(Screen.Home.route, "Beranda", Icons.Filled.Home to Icons.Outlined.Home),
                 Triple(Screen.Pantry.route, "Bahan", Icons.Filled.Kitchen to Icons.Outlined.Kitchen),
-                Triple(Screen.Saved.route, "Tersimpan", Icons.Filled.Bookmark to Icons.Outlined.BookmarkBorder)
+                Triple(
+                    Screen.Saved.route,
+                    "Resep",
+                    Icons.AutoMirrored.Filled.MenuBook to Icons.AutoMirrored.Outlined.MenuBook
+                )
             )
             items.forEach { (route, label, icons) ->
                 val selected = currentRoute == route
@@ -478,201 +510,4 @@ fun DeleteConfirmationDialog(
             }
         }
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ProfileSettingsBottomSheet(
-    session: UserSession?,
-    isDarkMode: Boolean,
-    totalRecipes: Int,
-    savedRecipes: Int,
-    pantryCount: Int,
-    onToggleDarkMode: (Boolean) -> Unit,
-    onAddRecipe: () -> Unit,
-    onLogout: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val ext = MasakApaThemeTokens.colors
-    val displayName = session?.fullName?.ifBlank { "Koki MasakApa" } ?: "Koki MasakApa"
-    val email = session?.email ?: "koki@masakapa.id"
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(54.dp)
-                        .clip(CircleShape)
-                        .background(ext.blushContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = displayName.firstOrNull()?.uppercase() ?: "M",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = ext.onBlushContainer
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = displayName,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = email,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            // Statistik Resep & Bahan
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = ext.inputFill,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "Statistik Resep & Dapur",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        StatMiniItem(label = "Total Resep", value = "$totalRecipes")
-                        StatMiniItem(label = "Tersimpan", value = "$savedRecipes")
-                        StatMiniItem(label = "Stok Bahan", value = "$pantryCount")
-                    }
-                }
-            }
-
-            // Dark Mode Toggle
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, ext.cardBorder),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.DarkMode,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                        Column {
-                            Text(
-                                text = "Mode Gelap",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                text = if (isDarkMode) "Aktif" else "Nonaktif",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Switch(
-                        checked = isDarkMode,
-                        onCheckedChange = onToggleDarkMode
-                    )
-                }
-            }
-
-            // Tambah Resep Baru
-            Button(
-                onClick = {
-                    onDismiss()
-                    onAddRecipe()
-                },
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.AddCircleOutline,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Tambah Resep Baru", style = MaterialTheme.typography.labelLarge)
-            }
-
-            // Logout
-            OutlinedButton(
-                onClick = {
-                    onDismiss()
-                    onLogout()
-                },
-                shape = RoundedCornerShape(50),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.Logout,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Keluar Akun", style = MaterialTheme.typography.labelLarge)
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatMiniItem(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
 }

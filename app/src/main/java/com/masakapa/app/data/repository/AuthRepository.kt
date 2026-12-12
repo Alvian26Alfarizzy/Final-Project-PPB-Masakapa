@@ -64,6 +64,19 @@ class AuthRepository(
         return Result.success(user)
     }
 
+    suspend fun updateProfile(
+        userId: Int,
+        fullName: String,
+        bio: String,
+        avatarUri: String
+    ) {
+        val cleanName = fullName.trim()
+        if (cleanName.isNotEmpty()) {
+            userDao.updateFullName(userId, cleanName)
+        }
+        sessionManager.updateProfile(cleanName, bio, avatarUri)
+    }
+
     fun logout() {
         sessionManager.clearSession()
     }

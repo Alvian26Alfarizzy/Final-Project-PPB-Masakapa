@@ -24,7 +24,8 @@ class MasakApaViewModelFactory(
                 RecipeDetailViewModel(
                     recipeId = recipeId ?: 0,
                     recipeRepository = app.recipeRepository,
-                    pantryRepository = app.pantryRepository
+                    pantryRepository = app.pantryRepository,
+                    sessionManager = app.sessionManager
                 ) as T
 
             modelClass.isAssignableFrom(PantryViewModel::class.java) ->
@@ -34,7 +35,20 @@ class MasakApaViewModelFactory(
                 SavedViewModel(app.recipeRepository, app.pantryRepository, app.sessionManager) as T
 
             modelClass.isAssignableFrom(RecipeFormViewModel::class.java) ->
-                RecipeFormViewModel(recipeId = recipeId, recipeRepository = app.recipeRepository) as T
+                RecipeFormViewModel(
+                    recipeId = recipeId,
+                    recipeRepository = app.recipeRepository,
+                    pantryRepository = app.pantryRepository,
+                    sessionManager = app.sessionManager
+                ) as T
+
+            modelClass.isAssignableFrom(ProfileViewModel::class.java) ->
+                ProfileViewModel(
+                    authRepository = app.authRepository,
+                    recipeRepository = app.recipeRepository,
+                    pantryRepository = app.pantryRepository,
+                    sessionManager = app.sessionManager
+                ) as T
 
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }

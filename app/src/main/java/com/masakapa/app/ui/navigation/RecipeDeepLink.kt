@@ -5,20 +5,27 @@ import com.masakapa.app.data.local.entity.RecipeEntity
 
 /**
  * Builds and parses MasakApa recipe share deep links:
- * - Web/clickable format: https://masakapa.app/recipe/{cloudId}
- * - Custom scheme format: masakapa://recipe/{cloudId}
+ * - Clickable web fallback + auto-open link (GitHub Pages):
+ *   https://alvian26alfarizzy.github.io/Final-Project-PPB-Masakapa/?recipe={cloudId}
+ * - Direct custom scheme link:
+ *   masakapa://recipe/{cloudId}
+ * - Legacy web link format:
+ *   https://masakapa.app/recipe/{cloudId}
  */
 object RecipeDeepLink {
-    const val SHARE_HOST = "masakapa.app"
+    const val GITHUB_PAGES_BASE_URL =
+        "https://alvian26alfarizzy.github.io/Final-Project-PPB-Masakapa/"
+    const val LEGACY_HOST = "masakapa.app"
     const val CUSTOM_SCHEME = "masakapa"
     const val RECIPE_PATH_SEGMENT = "recipe"
+    const val QUERY_RECIPE = "recipe"
 
     fun buildRecipeKey(recipe: RecipeEntity): String {
         return recipe.cloudId.ifBlank { "local-${recipe.id}" }
     }
 
     fun buildShareUrl(recipe: RecipeEntity): String {
-        return "https://$SHARE_HOST/$RECIPE_PATH_SEGMENT/${buildRecipeKey(recipe)}"
+        return "${GITHUB_PAGES_BASE_URL}?$QUERY_RECIPE=${buildRecipeKey(recipe)}"
     }
 
     fun buildShareMessage(recipe: RecipeEntity): String {
@@ -34,15 +41,33 @@ object RecipeDeepLink {
         val trimmed = rawUrl?.trim().orEmpty()
         if (trimmed.isEmpty()) return null
 
-        val clean = trimmed.substringBefore('?').substringBefore('#').trimEnd('/')
-        val httpsPrefix = "https://$SHARE_HOST/$RECIPE_PATH_SEGMENT/"
-        val httpPrefix = "http://$SHARE_HOST/$RECIPE_PATH_SEGMENT/"
+        val withoutFragment = trimmed.substringBefore('#')
+        val basePart = withoutFragment.substringBefore('?').trimEnd('/')
+        val queryPart = withoutFragment.substringAfter('?', "")
+
+        // 1) GitHub Pages format: https://alvian26alfarizzy.github.io/Final-Project-PPB-Masakapa/?recipe=<key>
+        if (basePart.startsWith(GITHUB_PAGES_BASE_URL.trimEnd('/'), ignoreCase = true) && queryPart.isNotEmpty()) {
+            val recipeParam = queryPart.split('&')
+                .mapNotNull { pair ->
+                    val idx = pair.indexOf('=')
+                    if (idx <= 0) null
+                    else pair.substring(0, idx) to pair.substring(idx + 1)
+                }
+                .firstOrNull { (k, _) -> k.equals(QUERY_RECIPE, ignoreCase = true) }
+                ?.second
+                ?.trim()
+            if (!recipeParam.isNullOrEmpty()) return recipeParam
+        }
+
+        // 2) Custom scheme or legacy host path format
+        val httpsPrefix = "https://$LEGACY_HOST/$RECIPE_PATH_SEGMENT/"
+        val httpPrefix = "http://$LEGACY_HOST/$RECIPE_PATH_SEGMENT/"
         val customPrefix = "$CUSTOM_SCHEME://$RECIPE_PATH_SEGMENT/"
 
         val key = when {
-            clean.startsWith(httpsPrefix, ignoreCase = true) -> clean.substring(httpsPrefix.length)
-            clean.startsWith(httpPrefix, ignoreCase = true) -> clean.substring(httpPrefix.length)
-            clean.startsWith(customPrefix, ignoreCase = true) -> clean.substring(customPrefix.length)
+            basePart.startsWith(httpsPrefix, ignoreCase = true) -> basePart.substring(httpsPrefix.length)
+            basePart.startsWith(httpPrefix, ignoreCase = true) -> basePart.substring(httpPrefix.length)
+            basePart.startsWith(customPrefix, ignoreCase = true) -> basePart.substring(customPrefix.length)
             else -> return null
         }
 

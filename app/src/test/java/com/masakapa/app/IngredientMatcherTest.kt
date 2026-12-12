@@ -137,9 +137,16 @@ class IngredientMatcherTest {
         )
 
         val shareUrl = RecipeDeepLink.buildShareUrl(recipe)
-        assertEquals("https://masakapa.app/recipe/seed_pad_thai_udang", shareUrl)
+        assertEquals(
+            "https://alvian26alfarizzy.github.io/Final-Project-PPB-Masakapa/?recipe=seed_pad_thai_udang",
+            shareUrl
+        )
         assertTrue(RecipeDeepLink.buildShareMessage(recipe).contains(shareUrl))
 
+        assertEquals(
+            "seed_pad_thai_udang",
+            RecipeDeepLink.parseRecipeKeyFromString(shareUrl)
+        )
         assertEquals(
             "seed_pad_thai_udang",
             RecipeDeepLink.parseRecipeKeyFromString("https://masakapa.app/recipe/seed_pad_thai_udang")
@@ -150,7 +157,7 @@ class IngredientMatcherTest {
         )
         assertEquals(
             "abc123XYZ",
-            RecipeDeepLink.parseRecipeKeyFromString("https://masakapa.app/recipe/abc123XYZ?utm_source=wa")
+            RecipeDeepLink.parseRecipeKeyFromString("https://alvian26alfarizzy.github.io/Final-Project-PPB-Masakapa/?recipe=abc123XYZ&utm_source=wa")
         )
         assertNull(RecipeDeepLink.parseRecipeKeyFromString("https://example.com/recipe/abc123"))
     }

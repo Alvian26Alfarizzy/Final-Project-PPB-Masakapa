@@ -27,6 +27,15 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
+                    android:host="alvian26alfarizzy.github.io"
+                    android:pathPrefix="/Final-Project-PPB-Masakapa" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
                     android:host="masakapa.app"
                     android:pathPrefix="/recipe/" />
                 <data

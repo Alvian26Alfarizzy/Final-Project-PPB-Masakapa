@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MasakApa — Buka Resep di Aplikasi</title>
+  <style>
+    :root {
+      --bg: #FAF8F5;
+      --surface: #FFFFFF;
+      --border: #EFECE6;
+      --text: #111111;
+      --muted: #6B7280;
+      --blush: #F6ECE6;
+      --blush-text: #5C4338;
+      --accent: #111111;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 28px 24px;
+      box-shadow: 0 10px 30px rgba(17, 17, 17, 0.05);
+      text-align: center;
+    }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--blush);
+      color: var(--blush-text);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: 24px;
+      line-height: 1.25;
+      margin-bottom: 10px;
+      letter-spacing: -0.3px;
+    }
+    .subtitle {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+    .recipe-badge {
+      display: none;
+      background: #F3EFEA;
+      color: var(--text);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-bottom: 20px;
+      word-break: break-all;
+    }
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 15px 20px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFFFF;
+      border: none;
+      margin-bottom: 10px;
+    }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .steps {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      text-align: left;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .steps strong { color: var(--text); }
+    .steps ol { padding-left: 18px; margin-top: 6px; }
+    .status {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand-pill">🍳 MasakApa</div>
+    <h1>Buka Resep di Aplikasi MasakApa</h1>
+    <p class="subtitle">
+      Resep ini dibagikan dari aplikasi <strong>MasakApa</strong>. Unduh aplikasinya untuk melihat bahan, panduan masak interaktif, dan video tutorialnya.
+    </p>
+
+    <div id="recipeBadge" class="recipe-badge"></div>
+
+    <a
+      id="downloadBtn"
+      class="btn btn-primary"
+      href="https://github.com/Alvian26Alfarizzy/Final-Project-PPB-Masakapa/raw/main/MasakApa.apk"
+      download="MasakApa.apk"
+    >
+      ⬇ Unduh &amp; Instal MasakApa (.apk)
+    </a>
+
+    <a id="openAppBtn" class="btn btn-secondary" href="masakapa://recipe/">
+      Sudah Punya Aplikasi? Buka Resep
+    </a>
+
+    <p id="statusText" class="status"></p>
+
+    <div class="steps">
+      <strong>Cara instal di HP Android:</strong>
+      <ol>
+        <li>Ketuk tombol <strong>Unduh &amp; Instal MasakApa (.apk)</strong> di atas.</li>
+        <li>Buka file <code>MasakApa.apk</code> yang terunduh lalu pilih <strong>Instal</strong> (izinkan instalasi dari browser jika diminta).</li>
+        <li>Setelah terpasang, ketuk lagi tombol <strong>Buka Resep</strong> atau link yang dibagikan.</li>
+      </ol>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var recipeKey = (params.get("recipe") || "").trim();
+      var apkUrl = "https://github.com/Alvian26Alfarizzy/Final-Project-PPB-Masakapa/raw/main/MasakApa.apk";
+      var openAppBtn = document.getElementById("openAppBtn");
+      var statusText = document.getElementById("statusText");
+      var recipeBadge = document.getElementById("recipeBadge");
+
+      var customDeepLink = recipeKey
+        ? "masakapa://recipe/" + encodeURIComponent(recipeKey)
+        : "masakapa://recipe/";
+
+      var androidIntentUrl = recipeKey
+        ? "intent://recipe/" + encodeURIComponent(recipeKey) +
+          "#Intent;scheme=masakapa;package=com.masakapa.app;S.browser_fallback_url=" +
+          encodeURIComponent(apkUrl) + ";end"
+        : apkUrl;
+
+      var isAndroid = /Android/i.test(navigator.userAgent || "");
+
+      if (recipeKey) {
+        recipeBadge.style.display = "block";
+        recipeBadge.textContent = "ID Resep: " + recipeKey;
+      }
+
+      openAppBtn.href = isAndroid && recipeKey ? androidIntentUrl : customDeepLink;
+
+      if (isAndroid && recipeKey) {
+        statusText.textContent = "Mencoba membuka aplikasi MasakApa...";
+        setTimeout(function () {
+          window.location.href = customDeepLink;
+        }, 350);
+        setTimeout(function () {
+          statusText.textContent = "Aplikasi belum terpasang? Ketuk tombol hitam di atas untuk mengunduh MasakApa.apk.";
+        }, 2000);
+      } else if (!isAndroid) {
+        statusText.textContent = "Buka link ini di HP Android atau unduh file MasakApa.apk di atas.";
+      }
+    })();
+  </script>
+</body>
+</html>

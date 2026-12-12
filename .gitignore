@@ -9,6 +9,7 @@
 .externalNativeBuild
 .cxx
 *.apk
+!MasakApa.apk
 *.aab
 *.ap_
 *.dex

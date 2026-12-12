@@ -8,6 +8,7 @@ import com.masakapa.app.data.model.IngredientMatcher
 import com.masakapa.app.data.model.RecipeIngredient
 import com.masakapa.app.data.model.YouTubeUtils
 import com.masakapa.app.data.preferences.UserSession
+import com.masakapa.app.ui.navigation.RecipeDeepLink
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -117,5 +118,40 @@ class IngredientMatcherTest {
         assertFalse(userARecipe.isOwnedBy(userBSession))
         assertFalse(seededRecipe.isOwnedBy(userASession))
         assertFalse(userARecipe.isOwnedBy(null))
+    }
+
+    @Test
+    fun recipeDeepLink_buildsAndParsesShareUrls() {
+        val recipe = RecipeEntity(
+            id = 7,
+            title = "Pad Thai Udang",
+            description = "Lezat",
+            category = "Makan Malam",
+            cookingTimeMinutes = 35,
+            servings = 4,
+            rating = 4.8f,
+            imageUrl = "local:pad_thai",
+            ingredientsJson = "[]",
+            stepsJson = "[]",
+            cloudId = "seed_pad_thai_udang"
+        )
+
+        val shareUrl = RecipeDeepLink.buildShareUrl(recipe)
+        assertEquals("https://masakapa.app/recipe/seed_pad_thai_udang", shareUrl)
+        assertTrue(RecipeDeepLink.buildShareMessage(recipe).contains(shareUrl))
+
+        assertEquals(
+            "seed_pad_thai_udang",
+            RecipeDeepLink.parseRecipeKeyFromString("https://masakapa.app/recipe/seed_pad_thai_udang")
+        )
+        assertEquals(
+            "seed_pad_thai_udang",
+            RecipeDeepLink.parseRecipeKeyFromString("masakapa://recipe/seed_pad_thai_udang")
+        )
+        assertEquals(
+            "abc123XYZ",
+            RecipeDeepLink.parseRecipeKeyFromString("https://masakapa.app/recipe/abc123XYZ?utm_source=wa")
+        )
+        assertNull(RecipeDeepLink.parseRecipeKeyFromString("https://example.com/recipe/abc123"))
     }
 }

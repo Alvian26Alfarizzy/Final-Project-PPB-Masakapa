@@ -35,6 +35,66 @@ class RecipeRepository(
 
     suspend fun getRecipeById(id: Int): RecipeEntity? = recipeDao.getById(id)
 
+    /**
+     * Resolves a shared deep-link key (`cloudId` or `local-<id>`) to a local Room recipe ID.
+     * If the recipe is not yet cached locally, fetches it directly from Cloud Firestore.
+     */
+    suspend fun resolveLocalIdForDeepLink(recipeKey: String): Int? {
+        val cleanKey = recipeKey.trim()
+        if (cleanKey.isEmpty()) return null
+
+        if (cleanKey.startsWith("local-")) {
+            val localId = cleanKey.removePrefix("local-").toIntOrNull() ?: return null
+            return recipeDao.getById(localId)?.id
+        }
+
+        recipeDao.getByCloudId(cleanKey)?.let { return it.id }
+
+        // Not yet in local cache — fetch directly from Firestore
+        return runCatching {
+            val doc = firestore.collection(FirebaseSyncManager.COLLECTION_RECIPES)
+                .document(cleanKey)
+                .get()
+                .awaitTask()
+            if (!doc.exists()) return@runCatching null
+            val title = doc.getString("title").orEmpty()
+            if (title.isBlank()) return@runCatching null
+
+            val session = sessionManager.sessionFlow.value
+            val authorUid = doc.getString("authorUid").orEmpty()
+            val localAuthorId = if (authorUid.isNotBlank() && authorUid == session?.firebaseUid) {
+                session.userId
+            } else {
+                0
+            }
+
+            val existing = recipeDao.getByCloudId(doc.id)
+            if (existing != null) return@runCatching existing.id
+
+            val entity = RecipeEntity(
+                title = title,
+                description = doc.getString("description").orEmpty(),
+                category = doc.getString("category").orEmpty().ifBlank { "Menu Harian" },
+                cookingTimeMinutes = (doc.getLong("cookingTimeMinutes") ?: 20L).toInt(),
+                servings = (doc.getLong("servings") ?: 2L).toInt(),
+                rating = (doc.getDouble("rating") ?: 4.8).toFloat(),
+                imageUrl = doc.getString("imageUrl").orEmpty().ifBlank { "local:salmon" },
+                ingredientsJson = doc.getString("ingredientsJson").orEmpty().ifBlank { "[]" },
+                stepsJson = doc.getString("stepsJson").orEmpty().ifBlank { "[]" },
+                isSaved = false,
+                isUserCreated = doc.getBoolean("isUserCreated") ?: authorUid.isNotBlank(),
+                authorId = localAuthorId,
+                authorName = doc.getString("authorName").orEmpty().ifBlank { "Chef MasakApa" },
+                tagsJson = doc.getString("tagsJson").orEmpty().ifBlank { "[]" },
+                cookedCount = (doc.getLong("cookedCount") ?: 1L).toInt(),
+                youtubeUrl = doc.getString("youtubeUrl").orEmpty(),
+                cloudId = doc.id,
+                authorUid = authorUid
+            )
+            recipeDao.insert(entity).toInt()
+        }.getOrNull()
+    }
+
     suspend fun toggleBookmark(id: Int, currentlySaved: Boolean) {
         val newSaved = !currentlySaved
         recipeDao.updateSavedStatus(id = id, isSaved = newSaved)

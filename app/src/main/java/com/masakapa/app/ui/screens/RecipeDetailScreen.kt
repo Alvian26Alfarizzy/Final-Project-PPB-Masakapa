@@ -74,6 +74,7 @@ import com.masakapa.app.ui.components.DeleteConfirmationDialog
 import com.masakapa.app.ui.components.EmbeddedYouTubePlayer
 import com.masakapa.app.ui.components.RecipeTagChip
 import com.masakapa.app.ui.components.UserAvatarBadge
+import com.masakapa.app.ui.navigation.RecipeDeepLink
 import com.masakapa.app.ui.theme.MasakApaThemeTokens
 import com.masakapa.app.ui.viewmodel.ChecklistIngredient
 import com.masakapa.app.ui.viewmodel.RecipeDetailViewModel
@@ -122,29 +123,13 @@ fun RecipeDetailScreen(
                         contentDescription = "Bagikan resep",
                         onClick = {
                             if (recipe != null) {
-                                val ingredientText = uiState.checklist.joinToString("\n") {
-                                    "• ${it.ingredient.name} (${it.ingredient.formattedAmount()})"
-                                }
-                                val shareBody = buildString {
-                                    appendLine("Resep ${recipe.title} - MasakApa")
-                                    appendLine("Dibuat oleh ${recipe.authorName}")
-                                    appendLine("${recipe.cookingTimeMinutes} mnt • ${recipe.servings} Porsi")
-                                    appendLine()
-                                    appendLine(recipe.description)
-                                    if (recipe.youtubeUrl.isNotBlank()) {
-                                        appendLine()
-                                        appendLine("Video Tutorial: ${recipe.youtubeUrl}")
-                                    }
-                                    appendLine()
-                                    appendLine("Bahan-bahan:")
-                                    append(ingredientText)
-                                }
+                                val shareBody = RecipeDeepLink.buildShareMessage(recipe)
                                 val sendIntent = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
-                                    putExtra(Intent.EXTRA_SUBJECT, recipe.title)
+                                    putExtra(Intent.EXTRA_SUBJECT, "Resep ${recipe.title} - MasakApa")
                                     putExtra(Intent.EXTRA_TEXT, shareBody)
                                 }
-                                context.startActivity(Intent.createChooser(sendIntent, "Bagikan resep via"))
+                                context.startActivity(Intent.createChooser(sendIntent, "Bagikan link resep"))
                             }
                         }
                     )

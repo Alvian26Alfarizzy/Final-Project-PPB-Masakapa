@@ -1,6 +1,9 @@
 package com.masakapa.app.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -30,13 +33,28 @@ import com.masakapa.app.ui.viewmodel.SavedViewModel
 fun MasakApaNavHost(
     app: MasakApaApplication,
     isDarkMode: Boolean,
-    onToggleDarkMode: (Boolean) -> Unit
+    onToggleDarkMode: (Boolean) -> Unit,
+    pendingRecipeDeepLink: String? = null,
+    onConsumeRecipeDeepLink: () -> Unit = {}
 ) {
     val navController = rememberNavController()
+    val session by app.sessionManager.sessionFlow.collectAsStateWithLifecycle()
     val startDestination = if (app.sessionManager.isLoggedIn()) {
         Screen.Home.route
     } else {
         Screen.Login.route
+    }
+
+    LaunchedEffect(pendingRecipeDeepLink, session) {
+        if (!pendingRecipeDeepLink.isNullOrBlank() && session != null) {
+            val resolvedId = app.recipeRepository.resolveLocalIdForDeepLink(pendingRecipeDeepLink)
+            if (resolvedId != null && resolvedId > 0) {
+                navController.navigate(Screen.RecipeDetail.createRoute(resolvedId)) {
+                    launchSingleTop = true
+                }
+            }
+            onConsumeRecipeDeepLink()
+        }
     }
 
     val authViewModel: AuthViewModel = viewModel(factory = MasakApaViewModelFactory(app))

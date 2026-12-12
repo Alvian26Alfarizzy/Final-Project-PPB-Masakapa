@@ -158,8 +158,7 @@ fun RecipeFormScreen(
                     targetIdx,
                     current.copy(
                         mediaUri = saved.filePath,
-                        mediaType = saved.mediaType,
-                        youtubeUrl = ""
+                        mediaType = saved.mediaType
                     )
                 )
             }
@@ -479,6 +478,43 @@ fun RecipeFormScreen(
                                 modifier = Modifier.fillMaxWidth()
                             )
 
+                            val isRecipeYtValid = YouTubeUtils.isValidYouTubeUrl(uiState.youtubeUrl)
+                            OutlinedTextField(
+                                value = uiState.youtubeUrl,
+                                onValueChange = viewModel::onYoutubeUrlChange,
+                                label = { Text("Video Tutorial YouTube (Opsional)") },
+                                placeholder = { Text("https://www.youtube.com/watch?v=...") },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.PlayCircleOutline,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
+                                isError = !isRecipeYtValid,
+                                supportingText = when {
+                                    !isRecipeYtValid -> {
+                                        { Text("Masukkan URL video YouTube yang valid (youtube.com/watch?v=... atau youtu.be/...)") }
+                                    }
+                                    uiState.youtubeUrl.isNotBlank() -> {
+                                        {
+                                            Text(
+                                                text = "Video YouTube akan tampil di halaman Detail Resep.",
+                                                color = ext.successGreen
+                                            )
+                                        }
+                                    }
+                                    else -> null
+                                },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = ext.inputFill,
+                                    unfocusedContainerColor = ext.inputFill
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("Tag Resep", style = MaterialTheme.typography.labelLarge)
                                 FlowRow(
@@ -704,9 +740,6 @@ fun RecipeFormScreen(
                             }
 
                             uiState.steps.forEachIndexed { index, step ->
-                                val hasLocalMedia = step.mediaUri.isNotBlank()
-                                val isYtValid = hasLocalMedia || YouTubeUtils.isValidYouTubeUrl(step.youtubeUrl)
-
                                 Surface(
                                     shape = RoundedCornerShape(16.dp),
                                     color = ext.inputFill,
@@ -912,60 +945,6 @@ fun RecipeFormScreen(
                                                 }
                                             }
                                         }
-
-                                        // YouTube Reference Video URL input (disabled when local photo/video is attached)
-                                        OutlinedTextField(
-                                            value = if (hasLocalMedia) "" else step.youtubeUrl,
-                                            onValueChange = {
-                                                if (!hasLocalMedia) {
-                                                    viewModel.updateStep(index, step.copy(youtubeUrl = it))
-                                                }
-                                            },
-                                            enabled = !hasLocalMedia,
-                                            label = { Text("Video Referensi YouTube (Opsional)") },
-                                            placeholder = { Text("https://www.youtube.com/watch?v=...") },
-                                            leadingIcon = {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.PlayCircleOutline,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                            },
-                                            isError = !hasLocalMedia && !isYtValid,
-                                            supportingText = when {
-                                                hasLocalMedia -> {
-                                                    {
-                                                        Text(
-                                                            "Link YouTube tidak berlaku karena foto/video lokal sudah diunggah. Hapus lampiran lokal untuk memakai YouTube."
-                                                        )
-                                                    }
-                                                }
-                                                !isYtValid -> {
-                                                    {
-                                                        Text(
-                                                            "Masukkan URL video YouTube yang valid (youtube.com/watch?v=... atau youtu.be/...)"
-                                                        )
-                                                    }
-                                                }
-                                                step.youtubeUrl.isNotBlank() -> {
-                                                    {
-                                                        Text(
-                                                            text = "Video YouTube akan tampil langsung di kotak media panduan masak.",
-                                                            color = ext.successGreen
-                                                        )
-                                                    }
-                                                }
-                                                else -> null
-                                            },
-                                            singleLine = true,
-                                            shape = RoundedCornerShape(10.dp),
-                                            colors = OutlinedTextFieldDefaults.colors(
-                                                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                                                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                                                disabledContainerColor = ext.inputFill.copy(alpha = 0.6f)
-                                            ),
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
                                     }
                                 }
                             }

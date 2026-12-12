@@ -31,8 +31,7 @@ data class StepDraft(
     val durationMinutesText: String = "3",
     val selectedIngredients: List<String> = emptyList(),
     val mediaUri: String = "",
-    val mediaType: String = "",
-    val youtubeUrl: String = ""
+    val mediaType: String = ""
 )
 
 data class RecipeFormUiState(
@@ -44,6 +43,7 @@ data class RecipeFormUiState(
     val cookingTimeText: String = "25",
     val servingsText: String = "2",
     val coverImageUri: String = "local:salmon",
+    val youtubeUrl: String = "",
     val selectedTags: Set<String> = setOf("Mudah"),
     val ingredients: List<IngredientDraft> = listOf(IngredientDraft("Paprika Merah", "2 bh")),
     val steps: List<StepDraft> = listOf(
@@ -116,15 +116,13 @@ class RecipeFormViewModel(
                     .ifEmpty { listOf(IngredientDraft()) }
                 val stepDrafts = RecipeJsonConverter.fromStepsJson(entity.stepsJson)
                     .map {
-                        val hasLocalMedia = it.mediaUri.isNotBlank()
                         StepDraft(
                             title = it.title,
                             instruction = it.instruction,
                             durationMinutesText = (it.durationSeconds / 60).coerceAtLeast(1).toString(),
                             selectedIngredients = it.stepIngredients,
                             mediaUri = it.mediaUri,
-                            mediaType = it.mediaType,
-                            youtubeUrl = if (hasLocalMedia) "" else it.youtubeUrl
+                            mediaType = it.mediaType
                         )
                     }
                     .ifEmpty { listOf(StepDraft()) }
@@ -141,6 +139,7 @@ class RecipeFormViewModel(
                         cookingTimeText = entity.cookingTimeMinutes.toString(),
                         servingsText = entity.servings.toString(),
                         coverImageUri = entity.imageUrl.ifBlank { "local:salmon" },
+                        youtubeUrl = entity.youtubeUrl,
                         selectedTags = tags,
                         ingredients = ingDrafts,
                         steps = stepDrafts,
@@ -159,6 +158,7 @@ class RecipeFormViewModel(
     fun onCookingTimeChange(value: String) = _uiState.update { it.copy(cookingTimeText = value.filter { ch -> ch.isDigit() }, errorMessage = null) }
     fun onServingsChange(value: String) = _uiState.update { it.copy(servingsText = value.filter { ch -> ch.isDigit() }, errorMessage = null) }
     fun onCoverImageSelected(uriOrPreset: String) = _uiState.update { it.copy(coverImageUri = uriOrPreset, errorMessage = null) }
+    fun onYoutubeUrlChange(value: String) = _uiState.update { it.copy(youtubeUrl = value, errorMessage = null) }
 
     fun toggleTag(tag: String) {
         _uiState.update { state ->
@@ -192,10 +192,9 @@ class RecipeFormViewModel(
     }
 
     fun updateStep(index: Int, updated: StepDraft) {
-        val normalized = if (updated.mediaUri.isNotBlank()) updated.copy(youtubeUrl = "") else updated
         _uiState.update { state ->
             val list = state.steps.toMutableList()
-            if (index in list.indices) list[index] = normalized
+            if (index in list.indices) list[index] = updated
             state.copy(steps = list, errorMessage = null)
         }
     }
@@ -271,8 +270,6 @@ class RecipeFormViewModel(
             .filter { it.title.isNotBlank() || it.instruction.isNotBlank() }
             .mapIndexed { idx, draft ->
                 val minutes = draft.durationMinutesText.toIntOrNull()?.coerceAtLeast(1) ?: 3
-                val hasLocalMedia = draft.mediaUri.isNotBlank()
-                val effectiveYoutubeUrl = if (hasLocalMedia) "" else draft.youtubeUrl.trim()
                 CookingStep(
                     stepNumber = idx + 1,
                     title = draft.title.trim().ifEmpty { "Langkah ${idx + 1}" },
@@ -280,12 +277,11 @@ class RecipeFormViewModel(
                     durationSeconds = minutes * 60,
                     stepIngredients = draft.selectedIngredients,
                     mediaUri = draft.mediaUri,
-                    mediaType = draft.mediaType,
-                    youtubeUrl = effectiveYoutubeUrl
+                    mediaType = draft.mediaType
                 )
             }
 
-        val invalidYoutubeStep = validSteps.indexOfFirst { !YouTubeUtils.isValidYouTubeUrl(it.youtubeUrl) }
+        val cleanYoutubeUrl = state.youtubeUrl.trim()
 
         val validationError = when {
             title.isEmpty() -> "Nama resep wajib diisi"
@@ -293,8 +289,7 @@ class RecipeFormViewModel(
             servings == null || servings <= 0 -> "Jumlah porsi harus berupa angka lebih dari 0"
             validIngredients.isEmpty() -> "Minimal 1 bahan harus diisi"
             validSteps.isEmpty() -> "Minimal 1 langkah memasak harus diisi"
-            invalidYoutubeStep >= 0 ->
-                "Link YouTube pada Langkah ${invalidYoutubeStep + 1} tidak valid"
+            !YouTubeUtils.isValidYouTubeUrl(cleanYoutubeUrl) -> "Link video YouTube resep tidak valid"
             else -> null
         }
 
@@ -329,7 +324,8 @@ class RecipeFormViewModel(
                     imageUrl = resolvedImage,
                     ingredientsJson = RecipeJsonConverter.toIngredientsJson(validIngredients),
                     stepsJson = RecipeJsonConverter.toStepsJson(validSteps),
-                    tagsJson = tagsJson
+                    tagsJson = tagsJson,
+                    youtubeUrl = cleanYoutubeUrl
                 )
                 recipeRepository.updateRecipe(updated)
                 updated.id
@@ -349,7 +345,8 @@ class RecipeFormViewModel(
                     authorId = currentUserId,
                     authorName = currentAuthorName,
                     tagsJson = tagsJson,
-                    cookedCount = 1
+                    cookedCount = 1,
+                    youtubeUrl = cleanYoutubeUrl
                 )
                 recipeRepository.saveRecipe(created).toInt()
             }

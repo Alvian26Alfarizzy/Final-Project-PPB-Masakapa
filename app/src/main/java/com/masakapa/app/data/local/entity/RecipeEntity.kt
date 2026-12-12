@@ -21,5 +21,6 @@ data class RecipeEntity(
     val authorId: Int = 0, // 0 = community chef / seeded recipe; > 0 = owner UserEntity.id
     val authorName: String = "Chef MasakApa",
     val tagsJson: String = "[]",
-    val cookedCount: Int = 1
+    val cookedCount: Int = 1,
+    val youtubeUrl: String = ""
 )

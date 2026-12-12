@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.ShoppingBasket
@@ -52,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -66,8 +68,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.masakapa.app.data.model.YouTubeUtils
 import com.masakapa.app.ui.components.CulinaryImage
 import com.masakapa.app.ui.components.DeleteConfirmationDialog
+import com.masakapa.app.ui.components.EmbeddedYouTubePlayer
 import com.masakapa.app.ui.components.RecipeTagChip
 import com.masakapa.app.ui.components.UserAvatarBadge
 import com.masakapa.app.ui.theme.MasakApaThemeTokens
@@ -127,6 +131,10 @@ fun RecipeDetailScreen(
                                     appendLine("${recipe.cookingTimeMinutes} mnt • ${recipe.servings} Porsi")
                                     appendLine()
                                     appendLine(recipe.description)
+                                    if (recipe.youtubeUrl.isNotBlank()) {
+                                        appendLine()
+                                        appendLine("Video Tutorial: ${recipe.youtubeUrl}")
+                                    }
                                     appendLine()
                                     appendLine("Bahan-bahan:")
                                     append(ingredientText)
@@ -364,6 +372,62 @@ fun RecipeDetailScreen(
                             ) {
                                 uiState.tags.forEachIndexed { idx, tag ->
                                     RecipeTagChip(tag = tag, isPrimary = idx == 0)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                val youtubeVideoId = YouTubeUtils.extractVideoId(recipe.youtubeUrl)
+                if (youtubeVideoId != null) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Video Tutorial",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = ext.blushContainer,
+                                    contentColor = ext.onBlushContainer
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.PlayCircleOutline,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Text(
+                                            text = "YouTube",
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                    }
+                                }
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(22.dp),
+                                color = Color.Black,
+                                border = BorderStroke(1.dp, ext.cardBorder),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(220.dp)
+                            ) {
+                                key(youtubeVideoId) {
+                                    EmbeddedYouTubePlayer(
+                                        videoId = youtubeVideoId,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
                                 }
                             }
                         }

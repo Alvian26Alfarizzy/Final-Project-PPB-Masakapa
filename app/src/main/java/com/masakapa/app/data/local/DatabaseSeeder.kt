@@ -13,7 +13,7 @@ import kotlinx.coroutines.sync.withLock
  * so the app immediately displays rich culinary content matching the Stitch design.
  */
 object DatabaseSeeder {
-    private const val CURRENT_SEED_VERSION = 2
+    private const val CURRENT_SEED_VERSION = 3
     private val seedMutex = Mutex()
 
     suspend fun seedIfNeeded(database: MasakApaDatabase, sessionManager: SessionManager) {
@@ -29,6 +29,11 @@ object DatabaseSeeder {
             }
             if (recipeDao.count() == 0) {
                 recipeDao.insertAll(defaultRecipes())
+            } else {
+                recipeDao.updateSeededYoutubeUrl(
+                    title = "Pad Thai Udang",
+                    youtubeUrl = "https://www.youtube.com/watch?v=b7YnoRFuZ9o"
+                )
             }
             sessionManager.markSeedVersion(CURRENT_SEED_VERSION)
         }
@@ -360,8 +365,7 @@ object DatabaseSeeder {
                         title = "Tumis Udang & Aduk Kwetiau",
                         instruction = "Panaskan minyak wijen di wajan besar dengan api besar. Tumis udang windu selama 90 detik per sisi hingga merah muda, lalu masukkan kwetiau dan saus tomat-asam jawa sambil terus diaduk hingga mengilap.",
                         durationSeconds = 270,
-                        stepIngredients = listOf("Udang Windu · 340 g", "Kwetiau Beras · 225 g", "Saus Tomat · 2 sdm"),
-                        youtubeUrl = "https://www.youtube.com/watch?v=b7YnoRFuZ9o"
+                        stepIngredients = listOf("Udang Windu · 340 g", "Kwetiau Beras · 225 g", "Saus Tomat · 2 sdm")
                     ),
                     CookingStep(
                         stepNumber = 3,
@@ -398,7 +402,8 @@ object DatabaseSeeder {
             authorId = 0,
             authorName = "Chef Rina",
             tagsJson = RecipeJsonConverter.toTagsJson(listOf("Bebas Gluten", "Mudah")),
-            cookedCount = 128
+            cookedCount = 128,
+            youtubeUrl = "https://www.youtube.com/watch?v=b7YnoRFuZ9o"
         )
     )
 }

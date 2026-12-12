@@ -43,6 +43,9 @@ interface RecipeDao {
     @Query("UPDATE recipes SET authorName = :authorName WHERE authorId = :authorId")
     suspend fun updateAuthorName(authorId: Int, authorName: String)
 
+    @Query("UPDATE recipes SET youtubeUrl = :youtubeUrl WHERE title = :title AND authorId = 0 AND youtubeUrl = ''")
+    suspend fun updateSeededYoutubeUrl(title: String, youtubeUrl: String)
+
     @Query("DELETE FROM recipes WHERE id = :id")
     suspend fun deleteById(id: Int)
 

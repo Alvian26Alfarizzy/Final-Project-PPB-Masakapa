@@ -29,7 +29,7 @@ data class RecipeIngredient(
 
 /**
  * Represents a single step inside a recipe's cooking steps JSON list.
- * Supports optional local photo/video attachment and YouTube reference URL.
+ * Supports optional local photo/video attachment.
  */
 data class CookingStep(
     val stepNumber: Int,
@@ -38,8 +38,7 @@ data class CookingStep(
     val durationSeconds: Int,
     val stepIngredients: List<String> = emptyList(),
     val mediaUri: String = "",
-    val mediaType: String = "", // "image", "video", or ""
-    val youtubeUrl: String = ""
+    val mediaType: String = "" // "image", "video", or ""
 )
 
 /**

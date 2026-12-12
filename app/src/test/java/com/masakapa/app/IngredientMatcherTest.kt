@@ -49,8 +49,7 @@ class IngredientMatcherTest {
                 durationSeconds = 90,
                 stepIngredients = listOf("Tepung Soba"),
                 mediaUri = "file:///tmp/step1.mp4",
-                mediaType = "video",
-                youtubeUrl = "https://youtu.be/b7YnoRFuZ9o"
+                mediaType = "video"
             )
         )
         val tags = listOf("Bebas Gluten", "Mudah")
